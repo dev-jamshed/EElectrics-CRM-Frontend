@@ -68,14 +68,14 @@ Modern React 18 Single Page Application for **E Electrics Ltd** electrical contr
 
 ### 1. Prerequisites
 - **Node.js** `>= 20` (recommended LTS `20` or `22`)
-- Running instance of **E Electrics CRM Backend** (`e_electrics_backend`)
+- Running instance of **E Electrics CRM Backend** (`EElectrics-CRM-Backend`)
 
 ### 2. Installation & Setup
 
 ```bash
 # Clone repository
-git clone https://github.com/FarhanAliSamo/e_electrics_frontend.git
-cd e_electrics_frontend
+git clone https://github.com/dev-jamshed/EElectrics-CRM-Frontend.git
+cd EElectrics-CRM-Frontend
 
 # Install dependencies
 npm install
