@@ -153,7 +153,7 @@ export function ClientDetailPage() {
               <div className="min-w-0">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   {client.company ? <span className="rounded-full border border-border/60 bg-background/70 px-3 py-1 text-xs font-semibold text-muted-foreground">{client.company}</span> : null}
-                  <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600">Active client</span>
+                  <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">Active client</span>
                 </div>
                 <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-[34px]">{name}</h1>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:mt-3 sm:gap-3 sm:text-sm">
@@ -180,18 +180,18 @@ export function ClientDetailPage() {
             </div>
           </div>
 
-          <div className="scrollbar-hide flex max-w-full min-w-0 gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:max-w-[420px] xl:justify-end">
+          <div className="grid w-full min-w-0 grid-cols-2 gap-2 xl:max-w-[420px] xl:justify-end">
             <ActionButton to={`/documents/new/BOOKING?clientId=${client.id}`} icon={CalendarDays} label="New Booking" primary />
             <ActionButton to={`/documents/new/INVOICE?clientId=${client.id}`} icon={Receipt} label="New Invoice" />
             <ActionButton to={`/documents/new/QUOTATION?clientId=${client.id}`} icon={FileText} label="New Quotation" />
             <Button
               type="button"
               variant="outline"
-              className="h-11 w-auto shrink-0 rounded-xl border-primary/20 bg-primary/5 px-5 font-semibold text-primary hover:bg-primary/10 sm:w-full"
+              className="h-11 w-full rounded-xl border-primary/20 bg-primary/5 px-3 text-xs font-semibold text-primary hover:bg-primary/10 sm:px-5 sm:text-sm"
               onClick={() => setEditOpen(true)}
             >
-              <Edit className="h-4 w-4" />
-              Edit Client
+              <Edit className="h-4 w-4 shrink-0" />
+              <span className="truncate">Edit Client</span>
             </Button>
           </div>
         </div>
@@ -229,31 +229,31 @@ export function ClientDetailPage() {
                 <p className="mt-0.5 text-xs text-muted-foreground">Settled, partial payments, and outstanding balances.</p>
               </div>
               {partialPaidInvoiceCount > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-600">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                   {partialPaidInvoiceCount} Partially Paid {partialPaidInvoiceCount === 1 ? "Invoice" : "Invoices"}
                 </span>
               ) : null}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <PaymentMetric label="Total Invoiced" value={totalInvoiced} tone="neutral" />
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+              <PaymentMetric label="Total Invoiced" value={totalInvoiced} tone="neutral" className="col-span-2 sm:col-span-1" />
               <PaymentMetric label="Total Collected" value={paidInvoiceAmount} tone="paid" />
               <PaymentMetric label="Remaining Due" value={unpaidInvoiceAmount} tone="unpaid" />
             </div>
 
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-emerald-700 font-medium">
+              <span className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 font-medium text-emerald-700 dark:text-emerald-400">
                 {fullPaidInvoiceCount} Fully Paid
               </span>
-              <span className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-amber-700 font-medium">
+              <span className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 font-medium text-amber-700 dark:text-amber-400">
                 {partialPaidInvoiceCount} Partial Payments
               </span>
-              <span className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-2.5 py-1 text-rose-700 font-medium">
+              <span className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-2.5 py-1 font-medium text-rose-700 dark:text-rose-400">
                 {unpaidInvoiceCount} Unpaid
               </span>
               {partialQuoteCount > 0 ? (
-                <span className="rounded-xl border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 text-blue-700 font-medium">
+                <span className="rounded-xl border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 font-medium text-blue-700 dark:text-blue-400">
                   {partialQuoteCount} Quotes with Deposits
                 </span>
               ) : null}
@@ -389,11 +389,11 @@ function ActionButton({ to, icon: Icon, label, primary }: { to: string; icon: ty
     <Button
       asChild
       variant={primary ? "default" : "outline"}
-      className={primary ? "h-11 rounded-xl px-5 font-semibold shadow-apple" : "h-11 rounded-xl border-primary/20 bg-primary/5 px-5 font-semibold text-primary hover:bg-primary/10"}
+      className={primary ? "h-11 w-full rounded-xl px-3 text-xs font-semibold shadow-apple sm:px-5 sm:text-sm" : "h-11 w-full rounded-xl border-primary/20 bg-primary/5 px-3 text-xs font-semibold text-primary hover:bg-primary/10 sm:px-5 sm:text-sm"}
     >
       <Link to={to}>
-        <Icon className="h-4 w-4" />
-        {label}
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="truncate">{label}</span>
       </Link>
     </Button>
   );
@@ -441,12 +441,12 @@ function SummaryCard({ icon: Icon, label, value, tone, link }: { icon: typeof Ca
   return link ? <Link to={link}>{content}</Link> : content;
 }
 
-function PaymentMetric({ label, value, tone }: { label: string; value: number; tone: "neutral" | "paid" | "unpaid" }) {
+function PaymentMetric({ label, value, tone, className }: { label: string; value: number; tone: "neutral" | "paid" | "unpaid"; className?: string }) {
   const toneClass = tone === "paid" ? "text-emerald-600 dark:text-emerald-400" : tone === "unpaid" ? "text-primary" : "text-foreground";
   return (
-    <div className="min-w-0 rounded-xl border border-border/60 bg-background/70 px-2 py-3 text-center sm:px-3">
+    <div className={`min-w-0 rounded-xl border border-border/60 bg-background/70 px-2.5 py-3 text-center sm:px-3 ${className ?? ""}`}>
       <div className="truncate text-[10px] font-bold uppercase text-muted-foreground">{label}</div>
-      <div className={`mt-1 break-words text-xs font-bold sm:text-sm ${toneClass}`}>{currency(value)}</div>
+      <div className={`mt-1 break-words text-sm font-bold sm:text-sm ${toneClass}`}>{currency(value)}</div>
     </div>
   );
 }
@@ -657,10 +657,11 @@ function EmptyState({ text }: { text: string }) {
 
 function collectClientDocuments(client?: Client) {
   if (!client) return [] as DocumentRecord[];
-  const docs = [
-    ...(client.documents ?? []),
-    ...(client.caseFiles ?? []).flatMap((caseFile) => caseFile.documents ?? [])
-  ];
+  const directDocs = Array.isArray(client.documents) ? client.documents : [];
+  const caseDocs = Array.isArray(client.caseFiles)
+    ? client.caseFiles.flatMap((caseFile) => (Array.isArray(caseFile.documents) ? caseFile.documents : []))
+    : [];
+  const docs = [...directDocs, ...caseDocs];
   const seen = new Set<string>();
   return docs.filter((doc) => {
     if (seen.has(doc.id)) return false;

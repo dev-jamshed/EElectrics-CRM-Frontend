@@ -5,25 +5,31 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
+  AlertTriangle,
   ArrowUpRight,
   CalendarDays,
   CalendarCheck,
   CalendarClock,
+  CheckSquare,
   FileText,
   Inbox,
   Mail,
   Receipt,
+  RefreshCw,
   Send,
   MoreHorizontal,
   X
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Calendar } from "@/components/ui/calendar";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { crmApi } from "@/lib/api";
 import { currency, displayName, documentTypeLabel, plainTextFromHtml } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { DocumentRecord } from "@/types/crm";
 import { cn } from "@/lib/utils";
+import { BulkEditDocumentsDialog, BulkRecordActionButtons, useBulkDocumentMutations } from "@/features/documents/bulk-edit-documents-dialog";
 
 type DashboardPeriod = "currentMonth" | "lastMonth" | "lastQuarter" | "custom";
 const opaqueTooltipStyle = {
@@ -39,15 +45,36 @@ export function DashboardPage() {
   const [queueType, setQueueType] = useState<"ALL" | "BOOKING" | "INVOICE" | "QUOTATION">("ALL");
   const [period, setPeriod] = useState<DashboardPeriod>("currentMonth");
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => periodRange("currentMonth"));
-  const { data, isLoading } = useQuery({ queryKey: ["dashboard"], queryFn: crmApi.dashboard });
-  const { data: allDocuments = [] } = useQuery({ queryKey: ["documents", "dashboard-all"], queryFn: () => crmApi.documents() });
+  const [selectedQueueIds, setSelectedQueueIds] = useState<string[]>([]);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const {
+    data,
+    isLoading,
+    isError: dashboardError,
+    error: dashboardErrorObj,
+    refetch: refetchDashboard
+  } = useQuery({ queryKey: ["dashboard"], queryFn: crmApi.dashboard });
+  const {
+    data: allDocuments = [],
+    isError: documentsError,
+    error: documentsErrorObj,
+    refetch: refetchDocuments
+  } = useQuery({ queryKey: ["documents", "dashboard-all"], queryFn: () => crmApi.documents() });
   const { data: mailboxSummary } = useQuery({
     queryKey: ["mailbox", "summary"],
     queryFn: crmApi.mailboxSummary,
     refetchInterval: 30000
   });
 
-  const rawRecords = allDocuments.length ? allDocuments : data?.recentDocuments ?? [];
+  const safeAllDocuments = Array.isArray(allDocuments) ? allDocuments : [];
+  const safeRecentDocuments = Array.isArray(data?.recentDocuments) ? data.recentDocuments : [];
+  const rawRecords = safeAllDocuments.length ? safeAllDocuments : safeRecentDocuments;
+  const apiError = dashboardError || documentsError;
+  const apiErrorMessage =
+    (documentsErrorObj instanceof Error && documentsErrorObj.message) ||
+    (dashboardErrorObj instanceof Error && dashboardErrorObj.message) ||
+    "Unable to reach the CRM backend server.";
   const activeRange = period === "custom" ? dateRange : periodRange(period);
   const records = useMemo(() => {
     if (!activeRange?.from && !activeRange?.to) return rawRecords;
@@ -59,6 +86,36 @@ export function DashboardPage() {
   const unpaidCount = invoiceRecords.filter((doc) => doc.paymentStatus !== "PAID").length;
   const pendingQuotes = quoteRecords.filter((doc) => doc.status !== "SENT" && doc.status !== "PAID").length;
   const workQueue = (queueType === "ALL" ? records : records.filter((doc) => doc.type === queueType)).slice(0, 6);
+  const selectedQueueRows = workQueue.filter((doc) => selectedQueueIds.includes(doc.id));
+  const allQueueSelected = workQueue.length > 0 && selectedQueueRows.length === workQueue.length;
+  const someQueueSelected = selectedQueueRows.length > 0 && !allQueueSelected;
+
+  useEffect(() => {
+    const visibleIds = new Set(workQueue.map((doc) => doc.id));
+    setSelectedQueueIds((current) => {
+      const next = current.filter((id) => visibleIds.has(id));
+      return next.length === current.length ? current : next;
+    });
+  }, [workQueue.map((doc) => doc.id).join(",")]);
+
+  const { updateMutation: bulkUpdateMutation, deleteMutation: bulkDeleteMutation } = useBulkDocumentMutations({
+    onUpdated: () => {
+      setBulkEditOpen(false);
+      setSelectedQueueIds([]);
+    },
+    onDeleted: () => {
+      setBulkDeleteOpen(false);
+      setSelectedQueueIds([]);
+    }
+  });
+
+  const toggleQueueRow = (id: string, checked: boolean) => {
+    setSelectedQueueIds((current) => (checked ? Array.from(new Set([...current, id])) : current.filter((item) => item !== id)));
+  };
+
+  const toggleAllQueue = (checked: boolean) => {
+    setSelectedQueueIds(checked ? workQueue.map((doc) => doc.id) : []);
+  };
   const todayStart = startOfToday();
   const upcomingRecords = records
     .filter((doc) => dateTime(actionDate(doc)) >= todayStart)
@@ -122,19 +179,41 @@ export function DashboardPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Dashboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">Welcome back. Here is your daily workflow overview.</p>
         </div>
-        <div className="hidden flex-wrap gap-2 sm:flex">
-          <Button asChild variant="outline" className="h-9 rounded-full border-border/50 bg-card/50 px-4 text-foreground shadow-sm backdrop-blur-md transition-all hover:bg-secondary">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <Button asChild variant="outline" className="h-10 rounded-full border-border/50 bg-card/60 px-3 text-xs font-semibold text-foreground shadow-sm backdrop-blur-md transition-all hover:bg-secondary sm:h-9 sm:px-4 sm:text-sm">
             <Link to="/documents/new/BOOKING">
-              <CalendarCheck className="mr-2 h-4 w-4 text-muted-foreground" /> New Booking
+              <CalendarCheck className="mr-1.5 h-4 w-4 shrink-0 text-muted-foreground sm:mr-2" /> <span className="truncate">New Booking</span>
             </Link>
           </Button>
-          <Button asChild className="h-9 rounded-full bg-primary px-5 text-primary-foreground shadow-apple hover:bg-primary/90 transition-all">
+          <Button asChild className="h-10 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-apple transition-all hover:bg-primary/90 sm:h-9 sm:px-5 sm:text-sm">
             <Link to="/documents/new/INVOICE">
-              <Receipt className="mr-2 h-4 w-4" /> New Invoice
+              <Receipt className="mr-1.5 h-4 w-4 shrink-0 sm:mr-2" /> <span className="truncate">New Invoice</span>
             </Link>
           </Button>
         </div>
       </div>
+
+      {apiError ? (
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive sm:flex-row sm:items-center">
+          <div className="flex items-start gap-2.5 sm:items-center">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" />
+            <span className="break-words font-medium">{apiErrorMessage}</span>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 shrink-0 rounded-xl border-destructive/30 bg-background/80 px-3 text-xs font-semibold text-foreground hover:bg-background"
+            onClick={() => {
+              void refetchDashboard();
+              void refetchDocuments();
+            }}
+          >
+            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+            Retry
+          </Button>
+        </div>
+      ) : null}
 
       <section className="rounded-[1.35rem] border border-border/40 bg-card/75 p-2.5 shadow-apple backdrop-blur-xl sm:p-3">
         <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -165,7 +244,7 @@ export function DashboardPage() {
       </section>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 max-[349px]:grid-cols-1 sm:gap-4 lg:grid-cols-4">
         {stats.map((stat) => (
           <KpiCard key={stat.label} {...stat} />
         ))}
@@ -194,34 +273,79 @@ export function DashboardPage() {
                 ariaLabel="Work queue type"
               />
             </div>
+            {selectedQueueRows.length > 0 ? (
+              <div className="flex flex-col gap-2.5 border-b border-primary/20 bg-primary/[0.06] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
+                    <CheckSquare className="h-3.5 w-3.5" />
+                    {selectedQueueRows.length} selected
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 rounded-xl px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => setSelectedQueueIds([])}
+                  >
+                    <X className="mr-1 h-3.5 w-3.5" />
+                    Clear
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <BulkRecordActionButtons
+                    compact
+                    onEdit={() => setBulkEditOpen(true)}
+                    onDelete={() => setBulkDeleteOpen(true)}
+                  />
+                </div>
+              </div>
+            ) : null}
             <div key={`desktop-${queueType}`} className="content-swap hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-border/40 bg-secondary/30 text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-6 py-3 font-medium">S.No</th>
-                    <th className="px-6 py-3 font-medium">Client</th>
-                    <th className="px-6 py-3 font-medium">Type</th>
-                    <th className="px-6 py-3 font-medium">Status</th>
-                    <th className="px-6 py-3 font-medium">Date</th>
+                    <th className="w-11 px-4 py-3 text-center">
+                      <div className="flex items-center justify-center">
+                        <Checkbox
+                          aria-label="Select all work queue rows"
+                          checked={allQueueSelected ? true : someQueueSelected ? "indeterminate" : false}
+                          onCheckedChange={(checked) => toggleAllQueue(Boolean(checked))}
+                        />
+                      </div>
+                    </th>
+                    <th className="px-4 py-3 font-medium">S.No</th>
+                    <th className="px-4 py-3 font-medium">Client</th>
+                    <th className="px-4 py-3 font-medium">Type</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
+                    <th className="px-4 py-3 font-medium">Date</th>
                     <th className="px-6 py-3 text-right font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   {workQueue.length ? (
                     workQueue.map((doc) => (
-                      <tr key={doc.id} className="group transition-colors hover:bg-secondary/40">
-                        <td className="px-6 py-4 font-medium text-foreground">{doc.caseFile?.serialNo ?? "Standalone"}</td>
-                        <td className="px-6 py-4">
+                      <tr key={doc.id} className={selectedQueueIds.includes(doc.id) ? "group bg-primary/[0.04] transition-colors hover:bg-primary/[0.06]" : "group transition-colors hover:bg-secondary/40"}>
+                        <td className="w-11 px-4 py-4 text-center">
+                          <div className="flex items-center justify-center">
+                            <Checkbox
+                              aria-label={`Select ${doc.documentNo}`}
+                              checked={selectedQueueIds.includes(doc.id)}
+                              onCheckedChange={(checked) => toggleQueueRow(doc.id, Boolean(checked))}
+                            />
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 font-medium text-foreground">{doc.caseFile?.serialNo ?? "Standalone"}</td>
+                        <td className="px-4 py-4">
                           <div className="font-medium text-foreground">{displayName(doc.client)}</div>
                           <div className="mt-0.5 line-clamp-2 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{plainTextFromHtml(doc.jobTitle) || doc.documentNo}</div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-4">
                           <TypePill type={doc.type} />
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-4">
                           <StatusPill doc={doc} />
                         </td>
-                        <td className="px-6 py-4 text-muted-foreground">{formatDate(doc.bookingDate || doc.issueDate || doc.updatedAt)}</td>
+                        <td className="px-4 py-4 text-muted-foreground">{formatDate(doc.bookingDate || doc.issueDate || doc.updatedAt)}</td>
                         <td className="px-6 py-4 text-right">
                           <Button variant="ghost" size="sm" asChild className="h-8 w-8 rounded-full p-0 text-muted-foreground hover:bg-card hover:text-primary hover:shadow-sm">
                             <Link to={`/documents/${doc.id}`}>
@@ -233,7 +357,7 @@ export function DashboardPage() {
                     ))
                   ) : (
                     <tr>
-                      <td className="px-6 py-12 text-center text-muted-foreground" colSpan={6}>
+                      <td className="px-6 py-12 text-center text-muted-foreground" colSpan={7}>
                         No {queueType === "ALL" ? "workflow" : documentTypeLabel(queueType).toLowerCase()} records yet.
                       </td>
                     </tr>
@@ -242,21 +366,52 @@ export function DashboardPage() {
               </table>
             </div>
             <div key={`mobile-${queueType}`} className="content-swap space-y-3 p-3 sm:p-4 lg:hidden">
+              {workQueue.length > 0 ? (
+                <div className="flex items-center justify-between rounded-xl border border-border/50 bg-secondary/25 px-3 py-2">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-foreground">
+                    <Checkbox
+                      aria-label="Select all work queue cards"
+                      checked={allQueueSelected ? true : someQueueSelected ? "indeterminate" : false}
+                      onCheckedChange={(checked) => toggleAllQueue(Boolean(checked))}
+                    />
+                    <span>Select all ({workQueue.length})</span>
+                  </label>
+                  {selectedQueueRows.length > 0 ? (
+                    <span className="text-xs font-semibold text-primary">{selectedQueueRows.length} selected</span>
+                  ) : null}
+                </div>
+              ) : null}
               {workQueue.length ? (
                 workQueue.map((doc) => (
-                  <Link key={doc.id} to={`/documents/${doc.id}`} className="block rounded-2xl border border-border/50 bg-background/75 p-3 shadow-sm transition hover:border-primary/30 hover:bg-background sm:p-4">
+                  <div
+                    key={doc.id}
+                    className={
+                      selectedQueueIds.includes(doc.id)
+                        ? "rounded-2xl border border-primary/40 bg-primary/[0.03] p-3 shadow-sm transition sm:p-4"
+                        : "rounded-2xl border border-border/50 bg-background/75 p-3 shadow-sm transition hover:border-primary/30 hover:bg-background sm:p-4"
+                    }
+                  >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold text-foreground">{displayName(doc.client)}</div>
-                        <div className="mt-1 line-clamp-2 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{plainTextFromHtml(doc.jobTitle) || doc.documentNo}</div>
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                        <div className="pt-0.5">
+                          <Checkbox
+                            aria-label={`Select ${doc.documentNo}`}
+                            checked={selectedQueueIds.includes(doc.id)}
+                            onCheckedChange={(checked) => toggleQueueRow(doc.id, Boolean(checked))}
+                          />
+                        </div>
+                        <Link to={`/documents/${doc.id}`} className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-semibold text-foreground">{displayName(doc.client)}</div>
+                          <div className="mt-1 line-clamp-2 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{plainTextFromHtml(doc.jobTitle) || doc.documentNo}</div>
+                        </Link>
                       </div>
                       <TypePill type={doc.type} />
                     </div>
-                    <div className="mt-4 grid grid-cols-[1fr_auto] items-center gap-3">
+                    <Link to={`/documents/${doc.id}`} className="mt-3.5 grid grid-cols-[1fr_auto] items-center gap-3">
                       <StatusPill doc={doc} />
                       <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">{formatDate(actionDate(doc) || doc.updatedAt)}</span>
-                    </div>
-                  </Link>
+                    </Link>
+                  </div>
                 ))
               ) : (
                 <div className="rounded-2xl border border-dashed border-border/70 bg-background/70 p-8 text-center text-sm text-muted-foreground">
@@ -357,6 +512,33 @@ export function DashboardPage() {
       </div>
 
       <DashboardAnalysis records={records} mailboxCounts={mailboxSummary?.folderCounts ?? {}} />
+
+      <BulkEditDocumentsDialog
+        open={bulkEditOpen}
+        selectedRows={selectedQueueRows}
+        loading={bulkUpdateMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open && !bulkUpdateMutation.isPending) setBulkEditOpen(false);
+        }}
+        onConfirm={(payload) =>
+          bulkUpdateMutation.mutate({
+            ids: selectedQueueRows.map((row) => row.id),
+            ...payload
+          })
+        }
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        title={`Delete ${selectedQueueRows.length} records?`}
+        description="This will permanently remove all selected work queue records. This action cannot be undone."
+        confirmLabel={`Delete ${selectedQueueRows.length}`}
+        loading={bulkDeleteMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open && !bulkDeleteMutation.isPending) setBulkDeleteOpen(false);
+        }}
+        onConfirm={() => bulkDeleteMutation.mutate(selectedQueueRows.map((row) => row.id))}
+      />
     </div>
   );
 }
@@ -552,7 +734,7 @@ function SlidingSegmentedControl({
             onClick={() => onChange(item.value)}
             className={cn(
               "relative z-10 min-w-0 rounded-xl px-1 font-semibold transition-[color,transform] duration-300 ease-smooth active:scale-[0.98]",
-              compact ? "h-9 text-[10px] sm:h-10 sm:px-3 sm:text-xs" : "h-11 text-[10px] sm:px-4 sm:text-sm",
+              compact ? "h-9 text-[11px] sm:h-10 sm:px-3 sm:text-xs" : "h-10 text-[10px] tracking-tight sm:h-11 sm:px-4 sm:text-sm sm:tracking-normal",
               active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >

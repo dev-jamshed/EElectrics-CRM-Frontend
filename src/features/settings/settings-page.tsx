@@ -586,7 +586,7 @@ function UserRow({
         <span className="font-semibold">{name}</span>
       </div>
       <span className="text-muted-foreground">{email}</span>
-      <span className="inline-flex w-fit items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+      <span className="inline-flex w-fit items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
         <Check className="h-3.5 w-3.5" />
         {status}
       </span>
@@ -596,7 +596,7 @@ function UserRow({
           <Trash2 className="h-4 w-4" />
         </button>
       ) : (
-        <span className="text-[#98a2b3]">-</span>
+        <span className="text-muted-foreground">-</span>
       )}
     </div>
   );

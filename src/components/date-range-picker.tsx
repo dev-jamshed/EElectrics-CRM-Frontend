@@ -45,8 +45,8 @@ export function DateRangePicker({
           align="end"
           side="bottom"
           sideOffset={10}
-          collisionPadding={16}
-          className="z-[80] flex max-h-[min(42rem,var(--radix-popover-content-available-height))] w-[min(calc(100vw-2rem),46rem)] flex-col overflow-hidden border-border bg-card p-0 shadow-apple"
+          collisionPadding={8}
+          className="z-[80] flex max-h-[min(42rem,var(--radix-popover-content-available-height))] w-[calc(100vw-1rem)] max-w-[46rem] flex-col overflow-hidden border-border bg-card p-0 shadow-apple sm:w-[min(calc(100vw-2rem),46rem)]"
         >
           <div className="relative z-20 grid shrink-0 grid-cols-2 gap-2 border-b border-border/60 bg-card p-3 sm:grid-cols-4">
             {[

@@ -1,11 +1,12 @@
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Bell, Bookmark, CalendarDays, CirclePlus, ClipboardList, FileText, Home, LayoutDashboard, LogOut, Mail, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, Users, X } from "lucide-react";
+import { Activity, Bell, Bookmark, CalendarDays, CirclePlus, ClipboardList, FileText, Home, LayoutDashboard, LogOut, Mail, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Receipt, Search, Settings, Sun, Users, X } from "lucide-react";
 import type { ComponentType, MutableRefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/auth-provider";
 import { crmApi } from "@/lib/api";
@@ -57,10 +58,25 @@ export function AppShell() {
   const activeMobileIndex = mobileNav.findIndex((item) => isMobileNavActive(item.key, location.pathname, location.search));
 
   useEffect(() => {
-    const root = document.documentElement;
-    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    root.classList.toggle("dark", theme === "dark" || (theme === "system" && systemDark));
-    localStorage.setItem("theme", theme);
+    const applyTheme = (mode: Theme) => {
+      const root = document.documentElement;
+      const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      root.classList.toggle("dark", mode === "dark" || (mode === "system" && systemDark));
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) {
+        meta.setAttribute("content", mode === "light" || mode === "dark" ? mode : "light dark");
+      }
+      localStorage.setItem("theme", mode);
+    };
+
+    applyTheme(theme);
+
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleMediaChange = () => {
+      if (theme === "system") applyTheme("system");
+    };
+    media.addEventListener("change", handleMediaChange);
+    return () => media.removeEventListener("change", handleMediaChange);
   }, [theme]);
 
   useEffect(() => {
@@ -216,9 +232,9 @@ export function AppShell() {
         </div>
 
       <main className={cn("transition-[padding] duration-300 ease-emphasized", sidebarCollapsed ? "md:pl-[92px]" : "md:pl-[280px]")}>
-        <header className="sticky top-0 z-20 flex h-[72px] items-center justify-between border-b border-primary/10 bg-[linear-gradient(100deg,hsl(var(--background)/0.84),hsl(var(--primary)/0.075),hsl(var(--background)/0.78))] px-4 shadow-sm backdrop-blur-xl sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <Button variant="ghost" size="icon" className="rounded-full md:hidden" onClick={() => setMobileOpen(true)}>
+        <header className="sticky top-0 z-20 flex min-h-[60px] items-center justify-between gap-2 border-b border-primary/10 bg-[linear-gradient(100deg,hsl(var(--background)/0.88),hsl(var(--primary)/0.075),hsl(var(--background)/0.82))] px-3 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur-xl sm:h-[72px] sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full md:hidden" aria-label="Open menu" onClick={() => setMobileOpen(true)}>
               <Menu className="h-5 w-5" />
             </Button>
             <Button
@@ -231,11 +247,34 @@ export function AppShell() {
               {sidebarCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
             </Button>
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-lg font-semibold tracking-tight text-foreground">{pageTitle}</h2>
+              <h2 className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">{pageTitle}</h2>
               <p className="hidden text-xs text-muted-foreground sm:block">Press {navigator.platform.toLowerCase().includes("mac") ? "⌘" : "Ctrl"}K to jump anywhere</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" className="h-9 w-9 rounded-full shadow-sm md:hidden" aria-label="Quick create">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52 p-1.5">
+                <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">Quick Create</DropdownMenuLabel>
+                <DropdownMenuItem className="gap-2.5 rounded-lg py-2.5" onSelect={() => navigate("/documents/new/BOOKING")}>
+                  <CalendarDays className="h-4 w-4 text-blue-600 dark:text-blue-400" /> New Booking
+                </DropdownMenuItem>
+                <DropdownMenuItem className="gap-2.5 rounded-lg py-2.5" onSelect={() => navigate("/documents/new/INVOICE")}>
+                  <Receipt className="h-4 w-4 text-primary" /> New Invoice
+                </DropdownMenuItem>
+                <DropdownMenuItem className="gap-2.5 rounded-lg py-2.5" onSelect={() => navigate("/documents/new/QUOTATION")}>
+                  <FileText className="h-4 w-4 text-amber-600 dark:text-amber-400" /> New Quotation
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="gap-2.5 rounded-lg py-2.5" onSelect={() => navigate("/custom-mails")}>
+                  <Mail className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Send Custom Mail
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <button
               type="button"
               className="hidden h-10 w-[280px] items-center gap-3 rounded-full border border-border/60 bg-card/70 px-4 text-left text-sm text-muted-foreground shadow-sm backdrop-blur-sm transition hover:bg-secondary lg:flex"
@@ -245,26 +284,26 @@ export function AppShell() {
               <span className="flex-1">Search or navigate</span>
               <kbd className="rounded-md border border-border bg-background px-1.5 py-0.5 text-[11px]">⌘K</kbd>
             </button>
-            <Button variant="outline" size="icon" className="h-9 w-9 rounded-full border-border/60 bg-card/60 shadow-sm backdrop-blur-sm lg:hidden" onClick={() => setCommandOpen(true)}>
+            <Button variant="outline" size="icon" aria-label="Search CRM" className="h-9 w-9 rounded-full border-border/60 bg-card/60 shadow-sm backdrop-blur-sm lg:hidden" onClick={() => setCommandOpen(true)}>
               <Search className="h-4 w-4 text-muted-foreground" />
             </Button>
-            <Button asChild variant="outline" className="h-9 rounded-full border-border/60 bg-card/60 backdrop-blur-sm shadow-sm hover:bg-secondary">
-              <Link to="/mailbox" className="flex items-center gap-2">
+            <Button asChild variant="outline" className="h-9 rounded-full border-border/60 bg-card/60 px-2.5 backdrop-blur-sm shadow-sm hover:bg-secondary sm:px-3">
+              <Link to="/mailbox" aria-label="Mailbox replies" className="flex items-center gap-1.5 sm:gap-2">
                 <Bell className="h-4 w-4 text-muted-foreground" />
-                {mailboxInboxCount ? <span className="font-semibold text-primary">{mailboxInboxCount}</span> : <span className="text-muted-foreground text-sm">Replies</span>}
+                {mailboxInboxCount ? <span className="text-xs font-semibold text-primary sm:text-sm">{mailboxInboxCount}</span> : <span className="hidden text-sm text-muted-foreground sm:inline">Replies</span>}
               </Link>
             </Button>
-            <Button variant="outline" size="icon" className="h-9 w-9 rounded-full border-border/60 bg-card/60 backdrop-blur-sm shadow-sm hover:bg-secondary" onClick={toggleTheme} title={`Theme: ${theme}`}>
+            <Button variant="outline" size="icon" aria-label="Toggle theme" className="h-9 w-9 rounded-full border-border/60 bg-card/60 backdrop-blur-sm shadow-sm hover:bg-secondary" onClick={toggleTheme} title={`Theme: ${theme}`}>
               {theme === "dark" ? <Moon className="h-4 w-4 text-muted-foreground" /> : <Sun className="h-4 w-4 text-muted-foreground" />}
             </Button>
           </div>
         </header>
-        <div key={`${location.pathname}${location.search}`} className="page-enter px-4 pb-24 pt-5 sm:p-6 md:p-8">
+        <div key={`${location.pathname}${location.search}`} className="page-enter px-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-4 sm:p-6 md:p-8">
           <Outlet />
         </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-card/95 px-1.5 pb-[max(env(safe-area-inset-bottom),0.45rem)] pt-1.5 shadow-[0_-12px_32px_rgba(15,23,42,0.12)] backdrop-blur-xl md:hidden">
+      <nav aria-label="Mobile Navigation" className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-card/95 px-1 pb-[max(env(safe-area-inset-bottom),0.45rem)] pt-1.5 shadow-[0_-12px_32px_rgba(15,23,42,0.12)] backdrop-blur-xl md:hidden">
         <div className="relative grid grid-cols-5">
           {activeMobileIndex >= 0 ? (
             <span className="pointer-events-none absolute inset-y-0 left-0 w-1/5 p-0.5 transition-transform duration-300 ease-emphasized" style={{ transform: `translateX(${activeMobileIndex * 100}%)` }}>
@@ -277,12 +316,13 @@ export function AppShell() {
               <button
                 key={item.to}
                 type="button"
+                aria-current={active ? "page" : undefined}
                 onClick={() => openQuickLink(item.to)}
-                className={cn("relative z-10 flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[10px] font-semibold transition-all duration-300", active ? "text-primary-foreground" : "text-muted-foreground active:scale-95")}
+                className={cn("relative z-10 flex h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-[10px] font-semibold transition-all duration-300 max-[359px]:text-[9px]", active ? "text-primary-foreground" : "text-muted-foreground active:scale-95")}
               >
                 <span className={cn("relative transition-transform duration-300", active && "-translate-y-0.5")}>
-                  <item.icon className={cn("h-[19px] w-[19px]", item.key === "dashboard" && "h-5 w-5")} />
-                  {item.key === "mailbox" && mailboxInboxCount ? <span className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground ring-2 ring-card">{mailboxInboxCount}</span> : null}
+                  <item.icon className={cn("h-[18px] w-[18px] sm:h-[19px] sm:w-[19px]", item.key === "dashboard" && "h-5 w-5")} />
+                  {item.key === "mailbox" && mailboxInboxCount ? <span className="absolute -right-2.5 -top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground ring-2 ring-card">{mailboxInboxCount}</span> : null}
                 </span>
                 <span className="max-w-full truncate">{item.label}</span>
               </button>
@@ -462,8 +502,8 @@ function BrandLogo({ collapsed, compact }: { collapsed?: boolean; compact?: bool
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-all duration-300",
-        compact ? "h-14 w-[184px] px-3 py-2" : collapsed ? "h-16  w-16 p-2" : "h-18 w-[205px] px-3 py-2"
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-all duration-300 dark:bg-white/95 dark:shadow-sm",
+        compact ? "h-14 w-[184px] px-3 py-2" : collapsed ? "h-14 w-14 p-2" : "h-16 w-[205px] px-3 py-2"
       )}
     >
       <img

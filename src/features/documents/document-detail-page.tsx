@@ -25,6 +25,7 @@ import {
   Trash2,
   UserRound,
   Wallet,
+  X,
   type LucideIcon
 } from "lucide-react";
 import { crmApi } from "@/lib/api";
@@ -348,16 +349,16 @@ function ModernBillingDetail({
               Back
             </Button>
             <span className="rounded-xl border border-border/60 bg-background/70 px-3 py-2 text-sm font-semibold">{noun}</span>
-            <span className={doc.status === "DRAFT" ? "rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-600" : "rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-sm font-semibold text-blue-600"}>
+            <span className={doc.status === "DRAFT" ? "rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-700 dark:text-amber-400" : "rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-sm font-semibold text-blue-700 dark:text-blue-400"}>
               {titleCase(doc.status)}
             </span>
             {isInvoice || doc.type === "QUOTATION" ? (
               <span
                 className={
                   isFullyPaid
-                    ? "rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-600"
+                    ? "rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400"
                     : isPartiallyPaid
-                      ? "rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-600"
+                      ? "rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-700 dark:text-amber-400"
                       : "rounded-xl border border-primary/20 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary"
                 }
               >
@@ -374,49 +375,49 @@ function ModernBillingDetail({
           <p className="mt-1 text-sm text-muted-foreground">{plainTextFromHtml(doc.jobTitle) || "-"}</p>
         </div>
 
-        <div className="scrollbar-hide flex max-w-full min-w-0 gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:flex xl:max-w-[720px] xl:flex-wrap xl:justify-end">
-          <Button variant="outline" className="h-10 w-auto shrink-0 rounded-xl border-border/70 bg-background/80 px-4 font-semibold text-foreground hover:bg-secondary sm:h-11 sm:w-full sm:px-5 xl:w-auto" onClick={onClone} loading={cloning}>
-            <CopyPlus className="h-4 w-4" />
-            New Revision
+        <div className="grid w-full min-w-0 grid-cols-2 gap-2 xl:flex xl:max-w-[720px] xl:flex-wrap xl:justify-end">
+          <Button variant="outline" className="h-10 w-full rounded-xl border-border/70 bg-background/80 px-3 text-xs font-semibold text-foreground hover:bg-secondary sm:h-11 sm:px-5 sm:text-sm xl:w-auto" onClick={onClone} loading={cloning}>
+            <CopyPlus className="h-4 w-4 shrink-0" />
+            <span className="truncate">New Revision</span>
           </Button>
-          <Button asChild variant="outline" className="h-10 w-auto shrink-0 rounded-xl border-border/70 bg-background/80 px-4 font-semibold text-foreground hover:bg-secondary sm:h-11 sm:w-full sm:px-5 xl:w-auto">
+          <Button asChild variant="outline" className="h-10 w-full rounded-xl border-border/70 bg-background/80 px-3 text-xs font-semibold text-foreground hover:bg-secondary sm:h-11 sm:px-5 sm:text-sm xl:w-auto">
             <Link to={`/documents/new/${doc.type}?cloneFrom=${encodeURIComponent(doc.id)}`}>
-              <Copy className="h-4 w-4" />
-              Clone as New
+              <Copy className="h-4 w-4 shrink-0" />
+              <span className="truncate">Clone as New</span>
             </Link>
           </Button>
-          <Button asChild className="h-10 w-auto shrink-0 rounded-xl px-4 font-semibold shadow-sm sm:h-11 sm:w-full sm:px-5 xl:w-auto">
+          <Button asChild className="h-10 w-full rounded-xl px-3 text-xs font-semibold shadow-sm sm:h-11 sm:px-5 sm:text-sm xl:w-auto">
             <Link to={`/documents/${doc.id}/edit`}>
-              <Edit className="h-4 w-4" />
-              Edit Current
+              <Edit className="h-4 w-4 shrink-0" />
+              <span className="truncate">Edit Current</span>
             </Link>
           </Button>
-          <Button variant="outline" className="h-10 w-auto shrink-0 rounded-xl border-border/70 bg-background/80 px-4 font-semibold text-foreground hover:bg-secondary sm:h-11 sm:w-full sm:px-5 xl:w-auto" onClick={onOpenPdf}>
-            <FileText className="h-4 w-4" />
-            View PDF
+          <Button variant="outline" className="h-10 w-full rounded-xl border-border/70 bg-background/80 px-3 text-xs font-semibold text-foreground hover:bg-secondary sm:h-11 sm:px-5 sm:text-sm xl:w-auto" onClick={onOpenPdf}>
+            <FileText className="h-4 w-4 shrink-0" />
+            <span className="truncate">View PDF</span>
           </Button>
-          <Button variant="outline" className="h-10 w-auto shrink-0 rounded-xl border-border/70 bg-background/80 px-4 font-semibold text-foreground hover:bg-secondary sm:h-11 sm:w-full sm:px-5 xl:w-auto" onClick={onSendEmail} loading={sendingEmail}>
-            <Mail className="h-4 w-4" />
-            {sendingEmail ? "Sending..." : "Send Email"}
+          <Button variant="outline" className="h-10 w-full rounded-xl border-border/70 bg-background/80 px-3 text-xs font-semibold text-foreground hover:bg-secondary sm:h-11 sm:px-5 sm:text-sm xl:w-auto" onClick={onSendEmail} loading={sendingEmail}>
+            <Mail className="h-4 w-4 shrink-0" />
+            <span className="truncate">{sendingEmail ? "Sending..." : "Send Email"}</span>
           </Button>
           {(isInvoice || doc.type === "QUOTATION") && !isFullyPaid ? (
             <Button
               type="button"
               variant="outline"
-              className="h-10 w-auto shrink-0 rounded-xl border-emerald-500/40 bg-emerald-500/10 px-4 font-semibold text-emerald-700 hover:bg-emerald-500/20 sm:h-11 sm:w-full sm:px-5 xl:w-auto"
+              className="h-10 w-full rounded-xl border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400 sm:h-11 sm:px-5 sm:text-sm xl:w-auto"
               onClick={() => setPaymentModalOpen(true)}
             >
-              <PlusCircle className="h-4 w-4" />
-              Record Payment
+              <PlusCircle className="h-4 w-4 shrink-0" />
+              <span className="truncate">Record Payment</span>
             </Button>
           ) : null}
           {(isInvoice || doc.type === "QUOTATION") && !isFullyPaid ? (
-            <Button className="h-10 w-auto shrink-0 rounded-xl px-4 font-semibold sm:h-11 sm:w-full sm:px-5 xl:w-auto" onClick={onMarkPaid} loading={markingPaid}>
-              <Wallet className="h-4 w-4" />
-              Mark Paid
+            <Button className="h-10 w-full rounded-xl px-3 text-xs font-semibold sm:h-11 sm:px-5 sm:text-sm xl:w-auto" onClick={onMarkPaid} loading={markingPaid}>
+              <Wallet className="h-4 w-4 shrink-0" />
+              <span className="truncate">Mark Paid</span>
             </Button>
           ) : null}
-          <Button variant="outline" className="h-10 w-auto shrink-0 rounded-xl border-primary/25 bg-background/80 px-4 font-semibold text-primary hover:bg-primary/10 sm:h-11 sm:w-full sm:px-5 xl:w-auto" onClick={onDelete} loading={deleting}>
+          <Button variant="outline" className="h-10 w-full rounded-xl border-primary/25 bg-background/80 px-3 text-xs font-semibold text-primary hover:bg-primary/10 sm:h-11 sm:px-5 sm:text-sm xl:w-auto" onClick={onDelete} loading={deleting}>
             <Trash2 className="h-4 w-4" />
             Delete
           </Button>
@@ -521,7 +522,7 @@ function ModernBillingDetail({
               </div>
               {paidAmount > 0 ? (
                 <>
-                  <div className="flex items-center justify-between border-t border-border/60 bg-emerald-500/10 px-5 py-3 text-sm font-semibold text-emerald-700">
+                  <div className="flex items-center justify-between border-t border-border/60 bg-emerald-500/10 px-5 py-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                     <span>Paid to Date</span>
                     <span>- {currency(paidAmount)}</span>
                   </div>
@@ -577,9 +578,9 @@ function ModernBillingDetail({
                 <div className="mt-1 text-2xl font-bold text-foreground">{currency(total)}</div>
               </div>
               <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4">
-                <span className="text-xs font-semibold text-emerald-700">Total Paid to Date</span>
-                <div className="mt-1 text-2xl font-bold text-emerald-700">{currency(paidAmount)}</div>
-                <span className="text-[11px] font-medium text-emerald-600">{total > 0 ? Math.min(100, Math.round((paidAmount / total) * 100)) : 0}% settled</span>
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Total Paid to Date</span>
+                <div className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">{currency(paidAmount)}</div>
+                <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">{total > 0 ? Math.min(100, Math.round((paidAmount / total) * 100)) : 0}% settled</span>
               </div>
               <div className="rounded-2xl border border-primary/20 bg-primary/10 p-4">
                 <span className="text-xs font-semibold text-primary">Remaining Balance</span>
@@ -724,96 +725,127 @@ function BillingPreviewPanel({
   total: number;
   issueDate?: string;
 }) {
-  return (
-    <section className="rounded-2xl border border-border/50 bg-card/75 p-5 shadow-apple backdrop-blur-xl">
-      <h2 className="mb-4 text-lg font-bold">Live PDF Preview</h2>
-      <div className="rounded-lg border border-[#dfe5ee] bg-white p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <img src="https://res.cloudinary.com/djneoqoqk/image/upload/v1734727264/email_logo_aqoox6.png" alt="E Electrics" className="h-auto w-[170px]" />
-            <div className="mt-3 text-xs font-bold">E ELECTRICS LTD</div>
-          </div>
-          <div className="text-right">
-            <div className="text-3xl font-black uppercase text-[#ef1228]">{noun}</div>
-            <PreviewMeta label={`${noun} #:`} value={doc.documentNo} />
-            <PreviewMeta label="Issue Date:" value={formatDate(issueDate)} />
-            {doc.type === "INVOICE" ? (
-              <span
-                className={
-                  paid
-                    ? "mt-2 inline-flex rounded bg-[#16a34a] px-2 py-1 text-xs font-bold text-white"
-                    : Number(doc.paidAmount || 0) > 0
-                      ? "mt-2 inline-flex rounded bg-amber-600 px-2 py-1 text-xs font-bold text-white"
-                      : "mt-2 inline-flex rounded bg-[#ef1228] px-2 py-1 text-xs font-bold text-white"
-                }
-              >
-                {paid ? "Paid" : Number(doc.paidAmount || 0) > 0 ? "Partially Paid" : "Unpaid"}
-              </span>
-            ) : null}
-          </div>
-        </div>
+  const paidAmount = Number(doc.paidAmount || 0);
+  const remainingAmount = Math.max(0, total - paidAmount);
+  const partialCharge = doc.partialPaymentAmount ? Number(doc.partialPaymentAmount) : 0;
+  const isPartialCharge = partialCharge > 0 && partialCharge < remainingAmount;
 
-        <div className="mt-5 grid gap-4 text-sm leading-5 sm:grid-cols-2">
-          <div>
-            <div className="font-bold">Bill To:</div>
-            <div>{displayName(doc.client)}</div>
-            <div>{doc.addressLine || "-"}</div>
-            <div>{doc.phoneNo || doc.client?.phone || "-"}</div>
-            <div>{doc.client?.email || "-"}</div>
+  return (
+    <section className="rounded-2xl border border-border/50 bg-card/75 p-4 shadow-apple backdrop-blur-xl sm:p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Live PDF Preview</h2>
+        <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">Reference PDF</span>
+      </div>
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white text-black shadow-sm">
+        <div className="h-[3px] w-full bg-[#DD2D3E]" />
+        <div className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-3">
+            <div>
+              <img src="https://res.cloudinary.com/djneoqoqk/image/upload/v1734727264/email_logo_aqoox6.png" alt="E Electrics" className="h-auto w-[155px] sm:w-[175px]" />
+              <div className="mt-2.5 text-xs font-bold text-black">E Electrics | E Electrics Limited</div>
+              <div className="text-xs font-bold text-black">Head Office: Dent Close, Essex,RM15 5DS</div>
+              <div className="mt-0.5 text-[11px] leading-4 text-slate-700">
+                Registration No: 12418331<br />
+                NAPIT Member No: 65513<br />
+                info@eelectrics.co.uk | 0800 999 1452
+              </div>
+            </div>
+            <div className="min-w-[175px] text-right text-xs leading-5">
+              <PreviewMeta label={`${noun} :`} value={doc.documentNo} />
+              <PreviewMeta label="Date :" value={formatDate(issueDate)} />
+              {doc.cc ? <PreviewMeta label="Ref / PO :" value={doc.cc} /> : null}
+              <PreviewMeta label="FAO :" value={displayName(doc.client)} />
+              <PreviewMeta label="Address :" value={doc.addressLine || "-"} />
+              {doc.extraAddress ? <PreviewMeta label="Address 2 :" value={doc.extraAddress} /> : null}
+              {doc.postalCode ? <PreviewMeta label="Post Code :" value={doc.postalCode} /> : null}
+            </div>
           </div>
+
+          <div className={`mb-4 border-b-[3px] border-[#DD2D3E] pb-1 text-lg font-bold ${paid ? "text-emerald-700" : "text-black"}`}>
+            {paid ? (
+              <span className="inline-flex items-center gap-1.5">
+                Invoice Paid
+                <img src="https://res.cloudinary.com/djneoqoqk/image/upload/v1708622778/5aa78e207603fc558cffbf19_igqea8.png" alt="" className="h-4 w-4" />
+              </span>
+            ) : (
+              noun
+            )}
+          </div>
+
           {doc.hasOccupier ? (
-            <div className="rounded-lg border border-[#f3c4c9] bg-[#fff5f5] p-3 text-xs leading-5">
-              <div className="font-bold uppercase tracking-wider text-[#ef1228]">Site / Occupier:</div>
-              <div className="font-semibold text-foreground">{[doc.occupierFirstName, doc.occupierLastName].filter(Boolean).join(" ") || "-"}</div>
+            <div className="mb-3 rounded-lg border border-[#DD2D3E]/30 bg-[#fff8f8] p-2.5 text-xs leading-5 text-slate-800">
+              <div className="font-bold text-[#DD2D3E]">Site / Occupier</div>
+              <div className="font-semibold">{[doc.occupierFirstName, doc.occupierLastName].filter(Boolean).join(" ") || "-"}</div>
               <div>{doc.occupierAddressLine || "-"}</div>
               {doc.occupierExtraAddress ? <div>{doc.occupierExtraAddress}</div> : null}
-              {doc.occupierPostalCode ? <div className="font-medium text-foreground">Post Code: {doc.occupierPostalCode}</div> : null}
+              {doc.occupierPostalCode ? <div className="font-semibold">Post Code: {doc.occupierPostalCode}</div> : null}
               {doc.occupierPhone ? <div>Tel: {doc.occupierPhone}</div> : null}
             </div>
           ) : null}
-        </div>
 
-        <div className="mt-5 overflow-hidden border border-[#f3c4c9]">
-          <div className="grid grid-cols-[1fr_64px_90px_100px] bg-[#ef1228] px-3 py-2 text-xs font-bold uppercase text-white">
-            <span>Description</span>
-            <span className="text-center">Qty</span>
-            <span className="text-right">Rate</span>
-            <span className="text-right">Amount</span>
-          </div>
-          {(doc.lineItems ?? []).map((item) => (
-            <div key={item.id ?? item.title} className="grid grid-cols-[1fr_64px_90px_100px] border-b border-[#edf1f6] px-3 py-2 text-xs">
-              <span className="truncate">{item.title || "-"}</span>
-              <span className="text-center">{Number(item.quantity || 0)}</span>
-              <span className="text-right">{currency(item.unitPrice)}</span>
-              <span className="text-right">{currency(item.total)}</span>
+          <div className="overflow-hidden border-b-2 border-[#DD2D3E]">
+            <div className="flex items-center justify-between bg-[#DD2D3E] px-3.5 py-2 text-xs font-bold text-white">
+              <span>Description</span>
+              <span>Price</span>
             </div>
-          ))}
-          <div className="flex justify-end px-3 py-2 text-xs">
-            <span className="mr-8">Subtotal</span>
-            <span className="w-28 text-right">{currency(subtotal)}</span>
+            <div className="bg-[PapayaWhip] px-3.5 py-2.5 text-xs text-black">
+              <div className="flex items-center gap-1.5 border-b border-[#DD2D3E] pb-2 font-semibold">
+                <img src="https://res.cloudinary.com/djneoqoqk/image/upload/v1706693281/icons8-down-right-64_jbnhgq.png" alt="" className="h-4 w-4 shrink-0" />
+                <span>{plainTextFromHtml(doc.jobTitle) || "-"}</span>
+              </div>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {(doc.lineItems ?? []).length ? (
+                  (doc.lineItems ?? []).map((item) => (
+                    <li key={item.id ?? item.title}>
+                      <strong>{item.title || "-"}</strong>
+                      {item.description ? ` - ${item.description}` : ""}: {currency(item.total)}
+                    </li>
+                  ))
+                ) : (
+                  <li>
+                    <strong>{plainTextFromHtml(doc.jobTitle) || noun}</strong>: {currency(subtotal)}
+                  </li>
+                )}
+              </ul>
+            </div>
           </div>
-          {Number(doc.paidAmount || 0) > 0 ? (
-            <>
-              <div className="flex justify-between border-t border-[#edf1f6] px-3 py-2 text-xs font-semibold text-emerald-600">
-                <span>Paid to Date</span>
-                <span>- {currency(doc.paidAmount)}</span>
-              </div>
-              <div className="flex items-center justify-between bg-[#ef1228] px-4 py-3 text-base font-bold uppercase text-white">
-                <span>Remaining Due</span>
-                <span>{currency(Math.max(0, total - Number(doc.paidAmount || 0)))}</span>
-              </div>
-            </>
+
+          {paidAmount > 0 && !paid ? (
+            <div className="flex justify-between border-b border-slate-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700">
+              <span>Total Paid to Date</span>
+              <span>- {currency(paidAmount)}</span>
+            </div>
+          ) : null}
+          {isPartialCharge ? (
+            <div className="flex justify-between border-b border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800">
+              <span>Payment Requested Now (Partial Link)</span>
+              <span>{currency(partialCharge)}</span>
+            </div>
+          ) : null}
+          <div className="flex items-center justify-between bg-[#DD2D3E] px-3.5 py-2.5 text-xs font-bold text-white sm:text-sm">
+            <span>{paid ? "Total Paid" : paidAmount > 0 ? "Remaining Balance Due" : "Total to be Paid"}</span>
+            <span>{currency(paid ? total : paidAmount > 0 ? remainingAmount : total)}</span>
+          </div>
+
+          {paid ? (
+            <div className="mt-2 flex justify-end">
+              <img src="https://res.cloudinary.com/djneoqoqk/image/upload/v1711015019/paid_logo_50_opacity_lvgrkm.png" alt="Paid" className="w-36" />
+            </div>
           ) : (
-            <div className="flex items-center justify-between bg-[#ef1228] px-4 py-3 text-base font-bold uppercase text-white">
-              <span>Total Due</span>
-              <span>{currency(total)}</span>
+            <div className="mt-3 rounded-lg border border-[#DD2D3E] bg-[#fff8f8] p-3 text-xs text-slate-800">
+              <div className="mb-1.5 text-center font-bold uppercase tracking-wide text-[#DD2D3E]">Preferred Payment Method - Bank Transfer</div>
+              <div className="grid gap-1 sm:grid-cols-2">
+                <div><strong className="text-[#DD2D3E]">Bank:</strong> Barclays Bank</div>
+                <div><strong className="text-[#DD2D3E]">Account:</strong> E electrics limited</div>
+                <div><strong className="text-[#DD2D3E]">Acc No:</strong> 23929884</div>
+                <div><strong className="text-[#DD2D3E]">Sort Code:</strong> 20-25-19</div>
+              </div>
             </div>
           )}
-        </div>
 
-        <div className="mt-4 text-xs leading-5">
-          <p><span className="font-bold">Payment Method:</span> Bank Transfer</p>
-          <p className="mt-3 italic">Thank you for your business.</p>
+          <div className="mt-4 bg-[#DD2D3E] px-3 py-2.5 text-center text-[11px] font-bold text-white">
+            &copy; 2023 EElectrics. All rights reserved. For bookings and inquiries, contact info@eelectrics.co.uk.
+          </div>
         </div>
       </div>
     </section>
@@ -1157,8 +1189,8 @@ function ModernBookingDetail({
             </button>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">Booking</span>
-              <span className="rounded-full bg-[#eefdf3] px-3 py-1 text-xs font-bold text-emerald-700">{statusLabel}</span>
-              <span className={doc.bookingConfirmed ? "rounded-full bg-[#eefdf3] px-3 py-1 text-xs font-bold text-emerald-700" : "rounded-full bg-[#fff7e6] px-3 py-1 text-xs font-bold text-amber-700"}>{confirmedLabel}</span>
+              <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">{statusLabel}</span>
+              <span className={doc.bookingConfirmed ? "rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300" : "rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-300"}>{confirmedLabel}</span>
               {hasRevisionDetails ? <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">Revision {doc.revisionNo}</span> : null}
             </div>
             <h1 className="mt-3 break-words text-xl font-bold tracking-tight sm:text-4xl">{documentDisplayTitle(doc)}</h1>
@@ -1178,33 +1210,33 @@ function ModernBookingDetail({
             </div>
           </div>
 
-          <div className="scrollbar-hide flex max-w-full min-w-0 gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:flex xl:max-w-[720px] xl:flex-wrap xl:justify-end">
-            <Button asChild variant="outline" className="h-10 w-auto shrink-0 justify-center rounded-xl border-border/70 bg-background/80 px-4 text-foreground hover:bg-secondary sm:w-full xl:w-auto">
+          <div className="grid w-full min-w-0 grid-cols-2 gap-2 xl:flex xl:max-w-[720px] xl:flex-wrap xl:justify-end">
+            <Button asChild variant="outline" className="h-10 w-full justify-center rounded-xl border-border/70 bg-background/80 px-3 text-xs font-semibold text-foreground hover:bg-secondary sm:text-sm xl:w-auto">
               <Link to={`/documents/${doc.id}/edit`}>
-                <Edit className="h-4 w-4" />
-                Edit
+                <Edit className="h-4 w-4 shrink-0" />
+                <span className="truncate">Edit</span>
               </Link>
             </Button>
-            <Button asChild className="h-10 w-auto shrink-0 justify-center rounded-xl bg-gradient-to-r from-red-600 to-red-500 px-4 text-white hover:from-red-700 hover:to-red-600 sm:w-full xl:w-auto">
+            <Button asChild className="h-10 w-full justify-center rounded-xl bg-gradient-to-r from-red-600 to-red-500 px-3 text-xs font-semibold text-white hover:from-red-700 hover:to-red-600 sm:text-sm xl:w-auto">
               <Link to={`/documents/new/INVOICE?sourceDocumentId=${doc.id}`}>
-                <Receipt className="h-4 w-4" />
-                Create Invoice
+                <Receipt className="h-4 w-4 shrink-0" />
+                <span className="truncate">Create Invoice</span>
               </Link>
             </Button>
-            <Button asChild variant="outline" className="h-10 w-auto shrink-0 justify-center rounded-xl border-border/70 bg-background/80 px-4 text-foreground hover:bg-secondary sm:w-full xl:w-auto">
+            <Button asChild variant="outline" className="h-10 w-full justify-center rounded-xl border-border/70 bg-background/80 px-3 text-xs font-semibold text-foreground hover:bg-secondary sm:text-sm xl:w-auto">
               <Link to={`/documents/new/QUOTATION?sourceDocumentId=${doc.id}`}>
-                <FileText className="h-4 w-4" />
-                Create Quotation
+                <FileText className="h-4 w-4 shrink-0" />
+                <span className="truncate">Create Quotation</span>
               </Link>
             </Button>
-            <Button variant="outline" className="h-10 w-auto shrink-0 justify-center rounded-xl border-border/70 bg-background/80 px-4 text-foreground hover:bg-secondary sm:w-full xl:w-auto" onClick={onClone} loading={cloning}>
-              <CopyPlus className="h-4 w-4" />
-              New Revision
+            <Button variant="outline" className="h-10 w-full justify-center rounded-xl border-border/70 bg-background/80 px-3 text-xs font-semibold text-foreground hover:bg-secondary sm:text-sm xl:w-auto" onClick={onClone} loading={cloning}>
+              <CopyPlus className="h-4 w-4 shrink-0" />
+              <span className="truncate">New Revision</span>
             </Button>
-            <Button asChild variant="outline" className="h-10 w-auto shrink-0 justify-center rounded-xl border-border/70 bg-background/80 px-4 text-foreground hover:bg-secondary sm:w-full xl:w-auto">
+            <Button asChild variant="outline" className="h-10 w-full justify-center rounded-xl border-border/70 bg-background/80 px-3 text-xs font-semibold text-foreground hover:bg-secondary sm:text-sm xl:w-auto">
               <Link to={`/documents/new/${doc.type}?cloneFrom=${encodeURIComponent(doc.id)}`}>
-                <Copy className="h-4 w-4" />
-                Clone as New
+                <Copy className="h-4 w-4 shrink-0" />
+                <span className="truncate">Clone as New</span>
               </Link>
             </Button>
             <Button
@@ -1367,7 +1399,7 @@ function TimelineItem({ done, label, value, danger, last = false }: { done: bool
 
 function cnStatusDot(done: boolean, danger?: boolean) {
   if (danger) return "flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary";
-  if (done) return "flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-700";
+  if (done) return "flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400";
   return "flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-muted-foreground";
 }
 
@@ -1404,7 +1436,7 @@ function BookingConversation({
   const canReply = Boolean(thread?.id && (reply.trim() || replyFiles.length));
 
   return (
-    <section className="flex h-[calc(100svh-7rem)] min-h-[680px] flex-col rounded-[24px] border border-border/60 bg-card/85 p-3 shadow-apple backdrop-blur-xl sm:p-5">
+    <section className="flex h-[520px] min-h-[420px] flex-col rounded-2xl border border-border/60 bg-card/85 p-3 shadow-apple backdrop-blur-xl sm:rounded-[24px] sm:p-5 lg:h-[calc(100svh-7rem)] lg:min-h-[680px]">
       <div className="mb-5 flex flex-col justify-between gap-3 xl:flex-row xl:items-start">
         <div>
           <h2 className="text-lg font-bold">Booking Conversation</h2>
@@ -1440,10 +1472,10 @@ function BookingConversation({
                 const body = cleanEmailReply(message.textBody || stripHtml(message.htmlBody) || "-");
                 const replyTarget = message.replyToMessage?.textBody || message.replyToMessage?.subject || "Booking confirmation email";
                 return (
-                  <article key={message.id} className={outbound ? "ml-auto max-w-[94%] rounded-2xl border border-blue-100 bg-blue-50/80 p-3 shadow-sm sm:max-w-[82%] sm:p-4" : "mr-auto max-w-[94%] rounded-2xl border border-primary/15 bg-card p-3 shadow-sm sm:max-w-[82%] sm:p-4"}>
+                  <article key={message.id} className={outbound ? "ml-auto max-w-[94%] rounded-2xl border border-blue-200/80 bg-blue-50/85 p-3 shadow-sm dark:border-blue-500/25 dark:bg-blue-500/10 sm:max-w-[82%] sm:p-4" : "mr-auto max-w-[94%] rounded-2xl border border-primary/15 bg-card p-3 shadow-sm sm:max-w-[82%] sm:p-4"}>
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className={outbound ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-white text-xs font-black text-foreground" : "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary"}>
+                        <span className={outbound ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-card text-xs font-black text-foreground dark:bg-background/85" : "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary"}>
                           {outbound ? "E" : bookingInitials(message.fromName || message.fromEmail || "Client")}
                         </span>
                         <div className="min-w-0">
@@ -1451,7 +1483,7 @@ function BookingConversation({
                           <div className="text-xs text-muted-foreground">{formatDateTime(message.sentAt || message.createdAt)}</div>
                         </div>
                       </div>
-                      {outbound ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> Sent</span> : <span className="rounded-full bg-[#eef0ff] px-2.5 py-1 text-xs font-bold text-[#4f46e5]">Customer reply</span>}
+                      {outbound ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" /> Sent</span> : <span className="rounded-full border border-indigo-500/20 bg-indigo-500/10 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300">Customer reply</span>}
                     </div>
                     {!outbound ? (
                       <div className="mb-3 rounded-xl border-l-2 border-primary bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
@@ -1463,7 +1495,7 @@ function BookingConversation({
                     {message.attachments?.length ? (
                       <div className="mt-3 flex flex-wrap gap-2">
                         {message.attachments.map((attachment) => (
-                          <a key={attachment.id} href={crmApi.mailboxAttachmentUrl(message.id, attachment.id)} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-white px-2.5 py-1.5 text-xs font-semibold text-foreground hover:border-primary/40">
+                          <a key={attachment.id} href={crmApi.mailboxAttachmentUrl(message.id, attachment.id)} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground hover:border-primary/40 dark:bg-background/85">
                             <Paperclip className="h-3.5 w-3.5 text-primary" />
                             <span className="max-w-56 truncate">{attachment.name}</span>
                           </a>
@@ -1474,16 +1506,16 @@ function BookingConversation({
                 );
               })}
               {queuedReplies.map((item) => (
-                <article key={item.id} className="ml-auto max-w-[92%] rounded-2xl border border-blue-100 bg-blue-50/80 p-4 shadow-sm sm:max-w-[82%]">
+                <article key={item.id} className="ml-auto max-w-[92%] rounded-2xl border border-blue-200/80 bg-blue-50/85 p-4 shadow-sm dark:border-blue-500/25 dark:bg-blue-500/10 sm:max-w-[82%]">
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-white text-xs font-black text-foreground">E</span>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-card text-xs font-black text-foreground dark:bg-background/85">E</span>
                       <div className="min-w-0">
                         <div className="truncate text-sm font-bold">E Electrics Ltd</div>
                         <div className="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</div>
                       </div>
                     </div>
-                    <span className={item.status === "sent" ? "inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700" : item.status === "failed" ? "rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary" : "inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-muted-foreground"}>
+                    <span className={item.status === "sent" ? "inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300" : item.status === "failed" ? "rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary" : "inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-muted-foreground"}>
                       {item.status === "sent" ? <CheckCircle2 className="h-3.5 w-3.5" /> : item.status === "sending" ? <Clock3 className="h-3.5 w-3.5" /> : null}
                       {item.status === "sent" ? "Sent" : item.status === "failed" ? "Failed" : "Queued"}
                     </span>
@@ -1492,7 +1524,7 @@ function BookingConversation({
                   {item.fileNames.length ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {item.fileNames.map((name) => (
-                        <span key={name} className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-white px-2.5 py-1.5 text-xs font-semibold text-foreground">
+                        <span key={name} className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground dark:bg-background/85">
                           <Paperclip className="h-3.5 w-3.5 text-primary" />
                           <span className="max-w-56 truncate">{name}</span>
                         </span>
@@ -1526,8 +1558,8 @@ function BookingConversation({
                   <span key={`${file.name}-${index}`} className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-secondary/50 px-2.5 py-1 text-xs text-foreground">
                     <Paperclip className="h-3.5 w-3.5 shrink-0 text-primary" />
                     <span className="max-w-48 truncate">{file.name}</span>
-                    <button type="button" className="rounded p-0.5 hover:bg-white" onClick={() => setReplyFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}>
-                      x
+                    <button type="button" className="rounded p-0.5 text-muted-foreground hover:bg-card hover:text-foreground" aria-label={`Remove ${file.name}`} onClick={() => setReplyFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}>
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </span>
                 ))}

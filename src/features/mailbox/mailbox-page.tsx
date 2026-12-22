@@ -182,8 +182,9 @@ export function MailboxPage() {
       });
 
     if (folder === "drafts") return draft ? sortThreads([draftToThread(draft)]) : [];
+    const safeThreads = Array.isArray(threads) ? threads : [];
     const needle = query.trim().toLowerCase();
-    return sortThreads(threads.filter((item) => {
+    return sortThreads(safeThreads.filter((item) => {
       if (!needle) return true;
       return [item.subject, item.fromName, item.fromEmail, item.client ? displayName(item.client) : "", item.document?.documentNo]
         .filter(Boolean)
@@ -408,7 +409,7 @@ export function MailboxPage() {
 
   return (
     <>
-      <div className="mx-auto flex h-[calc(100svh-7.5rem)] min-h-0 max-w-[1540px] flex-col text-foreground lg:min-h-[760px]">
+      <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] min-h-0 max-w-[1540px] flex-col text-foreground lg:h-[calc(100svh-7.5rem)] lg:min-h-[760px]">
         <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Mailbox</h1>
           <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:items-center sm:justify-end">
@@ -612,7 +613,7 @@ export function MailboxPage() {
             </section>
 
             <section className={cn(
-              "h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/95 shadow-sm backdrop-blur-xl max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[70px] max-lg:top-[72px] max-lg:z-20 max-lg:h-auto max-lg:rounded-none max-lg:border-x-0 lg:flex",
+              "h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/95 shadow-sm backdrop-blur-xl max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(4.15rem+env(safe-area-inset-bottom))] max-lg:top-[60px] max-lg:z-20 max-lg:h-auto max-lg:rounded-none max-lg:border-x-0 sm:max-lg:top-[72px] lg:flex",
               mobileThreadOpen ? "flex" : "hidden"
             )}>
               {thread ? (
@@ -859,7 +860,7 @@ export function MailboxPage() {
                         />
                       </div>
                       <Textarea
-                        className="min-h-11 max-h-28 resize-none rounded-xl border-border/70 bg-card px-3 py-2 text-sm text-foreground transition-[min-height] placeholder:text-muted-foreground focus:min-h-20 focus:ring-primary/20 sm:min-h-24 sm:rounded-2xl"
+                        className="min-h-11 max-h-28 resize-none rounded-xl border-border/70 bg-card px-3 py-2 text-base text-foreground transition-[min-height] placeholder:text-muted-foreground focus:min-h-20 focus:ring-primary/20 sm:min-h-24 sm:rounded-2xl sm:text-sm"
                         placeholder="Type your reply here..."
                         value={reply}
                         onChange={(event) => setReply(event.target.value)}

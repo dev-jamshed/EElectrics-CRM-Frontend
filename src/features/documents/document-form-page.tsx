@@ -61,6 +61,9 @@ const defaultBookingNote =
 const defaultInvoiceNote = defaultBookingNote;
 
 const oldCrmLogoUrl = "https://res.cloudinary.com/djneoqoqk/image/upload/v1734727264/email_logo_aqoox6.png";
+const oldCrmArrowUrl = "https://res.cloudinary.com/djneoqoqk/image/upload/v1706693281/icons8-down-right-64_jbnhgq.png";
+const oldCrmPaidTickUrl = "https://res.cloudinary.com/djneoqoqk/image/upload/v1708622778/5aa78e207603fc558cffbf19_igqea8.png";
+const oldCrmPaidStampUrl = "https://res.cloudinary.com/djneoqoqk/image/upload/v1711015019/paid_logo_50_opacity_lvgrkm.png";
 
 function createLineItemId() {
   return globalThis.crypto?.randomUUID?.() ?? `line-item-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -72,7 +75,7 @@ const defaultInvoiceRows: LineItem[] = [
 ];
 
 const invoiceInputClass = "border-[#cbd5e1] bg-white text-[#111827] placeholder:text-[#94a3b8] shadow-none focus:ring-primary/20 dark:border-border/70 dark:bg-background dark:text-foreground dark:placeholder:text-muted-foreground";
-const formInputClass = `${invoiceInputClass} h-10 rounded-lg px-3 text-sm`;
+const formInputClass = `${invoiceInputClass} h-11 rounded-xl px-3 text-base sm:h-10 sm:text-sm`;
 const fieldLabelClass = "text-sm font-medium text-foreground";
 
 function labels(type: DocumentType) {
@@ -133,18 +136,26 @@ function buildOldBookingPreviewHtml(form: {
   bookingDate: string;
   firstName: string;
   lastName: string;
+  email?: string;
+  phone?: string;
+  postalCode?: string;
   addressLine: string;
   extraAddress: string;
+  jobTitle?: string;
   greeting: string;
+  description?: string;
   emailNote: string;
   hasOccupier?: boolean;
   occupierFirstName?: string;
   occupierLastName?: string;
+  occupierPhone?: string;
   occupierAddressLine?: string;
   occupierPostalCode?: string;
   occupierExtraAddress?: string;
 }) {
   const clientName = [form.firstName, form.lastName].filter(Boolean).join(" ");
+  const greeting = richText(form.greeting);
+  const description = richText(form.description ?? "");
   const notes = richText(form.emailNote);
   return `<!DOCTYPE html>
 <html lang="en">
@@ -152,147 +163,94 @@ function buildOldBookingPreviewHtml(form: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    .new-p{
-      margin: 0px;
-      padding: 0px;
-      font-size: 14px;
-    }
+    * { box-sizing: border-box; }
     body {
-      padding: 0px;
-      margin: 0px;
+      margin: 0;
+      padding: 12px;
       font-family: 'Helvetica Neue', 'Helvetica', Helvetica, Arial, sans-serif;
-      text-align: center;
-      color: black;
-      background: #d3d3d321;
+      color: #000000;
+      background: #ffffff;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
-    body a {
-      color: #06f;
-    }
-    .invoice-box {
-      background-color: white;
-      max-width: 850px;
-      margin: auto;
-      padding: 20px 0px;
-      padding-bottom: 0px;
-      font-size: 16px;
-      font-family: 'Helvetica Neue', 'Helvetica', Helvetica, Arial, sans-serif;
-      color: black;
-    }
-    .invoice-box table {
+    #outer {
       width: 100%;
-      line-height: inherit;
-      text-align: left;
-      border-collapse: collapse;
+      max-width: 747px;
+      margin: 0 auto 10px;
+      background: #ffffff;
     }
-    .invoice-box table td {
-      vertical-align: top;
-    }
-    .information_td{
-      font-size: 13px;
-      padding: 0px !important;
-    }
-    .text-align-right-td{
-      text-align: right;
-      overflow-wrap: anywhere;
-    }
-    .title_user{
-      width: 71px;
-    }
-    .colum_user{
-      width: 33%;
-    }
-    .logo{
-      width: 100%;
-      max-width: 200px
-    }
-    .greeting-desc{
-      padding:20px 30px;
-      font-size: 13px;
-      text-align: left;
-      overflow-wrap: anywhere;
-    }
-    .notes{
-      font-size: 16px !important;
-    }
-    .footer{
-      padding: 10px 20px;
-      background-color:#DD2D3E;
-      color: white;
-      font-size: 13px !important;
-    }
-    @media only screen and (max-width: 640px) {
-      .logo{
-        width: 100%;
-        max-width: 180px
-      }
-      .colum_user{
-        width: 45%;
-      }
-      .booking-heading{
-        font-size: 16px !important;
-      }
+    .main-container { padding: 8px 16px 20px; }
+    .top-orange-line { padding: 8px 0px; border-top: 3px solid #DD2D3E; }
+    .logo img { display: block; width: 100%; max-width: 190px; padding-bottom: 10px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+    .header .col-1 { width: 54%; }
+    .header .col-2 { width: 46%; }
+    .header-col-1-details p, .header-col-2-details p { font-size: 13px; margin: 0px; line-height: 17px; }
+    .user-detail { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+    .u-1 { min-width: 82px; color: #333; }
+    .u-2 { text-align: right; overflow-wrap: anywhere; }
+    .booking-heading { font-weight: bold; font-size: 20px; padding: 14px 0px 8px; text-align: center; border-bottom: 2px solid #DD2D3E; margin-bottom: 14px; }
+    .job-title-row { padding: 8px 14px; background: PapayaWhip; border-bottom: 1px solid #DD2D3E; font-weight: bold; font-size: 13.5px; }
+    .greeting-desc { padding: 14px; background: PapayaWhip; border-bottom: 2px solid #DD2D3E; font-size: 13px; text-align: left; overflow-wrap: anywhere; }
+    .note-container { margin-top: 14px; font-size: 13px; }
+    .note { margin: 8px 0px 6px; padding: 5px 0px; font-size: 15px; font-weight: bold; border-bottom: 2px solid #DD2D3E; }
+    .doc-footer { margin-top: 20px; padding: 14px 18px; background-color: #DD2D3E; color: white; text-align: center; font-size: 13px; font-weight: bold; }
+    .doc-footer a { color: white; }
+    @media only screen and (max-width: 600px) {
+      .main-container { padding: 6px 8px 14px; }
+      .header { flex-direction: column; gap: 12px; }
+      .header .col-1, .header .col-2 { width: 100%; }
     }
   </style>
 </head>
 <body>
-  <div class="color-container" style="background:#d3d3d321;width: 100%;height: 100%;padding: 50px 0px;">
-    <div class="invoice-box">
-      <table>
-        <tr class="top">
-          <td style="padding: 20px 30px;padding-bottom: 0px;">
-            <table>
-              <tr>
-                <td colspan="2" style="padding:0px !important">
-                  <img class="logo" src="${oldCrmLogoUrl}" title="logo" alt="Company logo" />
-                </td>
-              </tr>
-              <tr class="logo-td">
-                <td style="padding-bottom: 5px;" class="logo-td">
-                  <p class="new-p"><strong>E Electrics | E Electrics Limited</strong></p>
-                  <p class="new-p"><strong>Head Office: </strong>Dent Close, Essex,RM15 5DS</p>
-                  <p class="new-p">Registration No: 12418331</p>
-                  <p class="new-p">NAPIT Member No: 65513</p>
-                  <p class="new-p">info@eelectrics.co.uk | 0800 999 1452 </p>
-                </td>
-                <td class="colum_user">
-                  <table>
-                    <tr><td class="information_td title_user">Booking :</td><td class="information_td text-align-right-td">${escapeHtml(form.documentNo || "-")}</td></tr>
-                    <tr><td class="information_td title_user">Date :</td><td class="information_td text-align-right-td">${escapeHtml(formatOldDate(form.bookingDate))}</td></tr>
-                    <tr><td class="information_td title_user">FAO :</td><td class="information_td text-align-right-td">${escapeHtml(clientName || "-")}</td></tr>
-                    <tr><td class="information_td title_user">Address :</td><td class="information_td text-align-right-td">${escapeHtml(form.addressLine || "-")}</td></tr>
-                    ${form.extraAddress ? `<tr><td class="information_td title_user">Address 2 :</td><td class="information_td text-align-right-td">${escapeHtml(form.extraAddress)}</td></tr>` : ""}
-                    ${
-                      form.hasOccupier && (form.occupierFirstName || form.occupierAddressLine)
-                        ? `<tr><td class="information_td title_user">Site / Occupier :</td><td class="information_td text-align-right-td">${escapeHtml([form.occupierFirstName, form.occupierLastName].filter(Boolean).join(" ") || "-")}</td></tr>
-                           <tr><td class="information_td title_user">Site Address :</td><td class="information_td text-align-right-td">${escapeHtml(form.occupierAddressLine || form.occupierPostalCode || "-")}</td></tr>
-                           ${form.occupierExtraAddress ? `<tr><td class="information_td title_user">Site Address 2 :</td><td class="information_td text-align-right-td">${escapeHtml(form.occupierExtraAddress)}</td></tr>` : ""}`
-                        : ""
-                    }
-                  </table>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td class="booking-heading" style="font-weight: bold;font-size: 20px;padding: 5px 0px 5px 0px;text-align: center;">BOOKING</td>
-        </tr>
-        <tr>
-          <td class="greeting-desc">${richText(form.greeting) || "-"}</td>
-        </tr>
-        ${
-          notes
-            ? `<tr><td colspan="2" style="width: 100% !important;padding: 0px 30px; overflow-wrap:break-word !important;padding-top: 10px;padding-bottom: 10px;font-size: 13px;"><p class="notes" style=" margin-bottom: 0px; margin-top: 0px;padding-bottom: 5px;font-weight: bold;">Notes</p><table><tr><td class="display-block-sm" style="height: 1px;border-bottom:1.5px solid #DD2D3E;display: block !important;"></td></tr></table>${notes}</td></tr>`
-            : ""
-        }
-      </table>
-      <table>
-        <tr>
-          <td class="footer" style="text-align: center;margin-top: 20px;display: block;">
-            <p style="font-weight: bold;line-height: 18px;margin: 8px 0px; padding: 25px 0px;">© 2023 EElectrics. All rights reserved. For bookings and inquiries, contact us at <a href="mailto:info@eelectrics.co.uk" style="color: white;">info@eelectrics.co.uk</a> .</p>
-          </td>
-        </tr>
-      </table>
+  <div id="outer">
+    <div id="doc-target">
+      <div class="main-container">
+        <div class="top-orange-line"></div>
+        <div class="logo">
+          <img src="${oldCrmLogoUrl}" title="logo" alt="Company logo" />
+        </div>
+        <div class="header">
+          <div class="col-1">
+            <div class="header-col-1-details">
+              <p style="font-weight: bold;">E Electrics | E Electrics Limited</p>
+              <p style="font-weight: bold;">Head Office: Dent Close, Essex,RM15 5DS</p>
+              <p>Registration No: 12418331</p>
+              <p>NAPIT Member No: 65513</p>
+              <p>info@eelectrics.co.uk | 0800 999 1452</p>
+            </div>
+          </div>
+          <div class="col-2">
+            <div class="header-col-2-details">
+              ${previewDetailRow("Booking :", form.documentNo || "-")}
+              ${previewDetailRow("Date :", formatOldDate(form.bookingDate))}
+              ${previewDetailRow("FAO :", clientName || "-")}
+              ${previewDetailRow("Address :", form.addressLine || "-")}
+              ${form.extraAddress ? previewDetailRow("Address 2 :", form.extraAddress) : ""}
+              ${form.postalCode ? previewDetailRow("Post Code :", form.postalCode) : ""}
+              ${
+                form.hasOccupier && (form.occupierFirstName || form.occupierAddressLine || form.occupierPostalCode)
+                  ? `${previewDetailRow("Occupier :", [form.occupierFirstName, form.occupierLastName].filter(Boolean).join(" ") || "-")}
+                     ${previewDetailRow("Site Addr :", form.occupierAddressLine || "-")}
+                     ${form.occupierExtraAddress ? previewDetailRow("Site Addr 2 :", form.occupierExtraAddress) : ""}
+                     ${form.occupierPostalCode ? previewDetailRow("Site Post :", form.occupierPostalCode) : ""}`
+                  : ""
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="booking-heading">BOOKING</div>
+        ${form.jobTitle ? `<div class="job-title-row">${escapeHtml(form.jobTitle)}</div>` : ""}
+        <div class="greeting-desc">${[greeting, description].filter(Boolean).join("<br /><br />") || "-"}</div>
+
+        ${notes ? `<div class="note-container"><p class="note">Notes</p><div>${notes}</div></div>` : ""}
+
+        <div class="doc-footer">
+          &copy; 2023 EElectrics. All rights reserved. For bookings and inquiries, contact us at <a href="mailto:info@eelectrics.co.uk">info@eelectrics.co.uk</a> .
+        </div>
+      </div>
     </div>
   </div>
 </body>
@@ -305,6 +263,10 @@ function buildOldAmountPreviewHtml(form: {
   issueDate: string;
   firstName: string;
   lastName: string;
+  email?: string;
+  phone?: string;
+  cc?: string;
+  postalCode?: string;
   addressLine: string;
   extraAddress: string;
   jobTitle: string;
@@ -312,10 +274,14 @@ function buildOldAmountPreviewHtml(form: {
   body: string;
   emailNote: string;
   includeOptions: string[];
+  lineItems?: LineItem[];
   total: number;
+  paidAmount?: number;
+  partialPaymentAmount?: number;
   hasOccupier?: boolean;
   occupierFirstName?: string;
   occupierLastName?: string;
+  occupierPhone?: string;
   occupierAddressLine?: string;
   occupierPostalCode?: string;
   occupierExtraAddress?: string;
@@ -323,87 +289,310 @@ function buildOldAmountPreviewHtml(form: {
   const title = form.type === "QUOTATION" ? "Quotation" : "Invoice";
   const clientName = [form.firstName, form.lastName].filter(Boolean).join(" ");
   const includeLabel = includeTotalLabel(form.includeOptions);
-    const notes = richText(form.emailNote);
-    const greeting = richText(form.greeting);
+  const notes = richText(form.emailNote);
+  const extraBody = richText(form.body);
+  const paidAmount = Number(form.paidAmount || 0);
+  const total = Number(form.total || 0);
+  const remainingAmount = Math.max(0, total - paidAmount);
+  const partialAmount = Number(form.partialPaymentAmount || 0);
+  const isPaid = form.type === "INVOICE" && paidAmount >= total && total > 0;
+  const isPartialCharge = !isPaid && partialAmount > 0 && partialAmount < remainingAmount;
+  const remainingAfterCharge = Math.max(0, remainingAmount - partialAmount);
+  const lineItems = (form.lineItems ?? []).filter((item) => item.title?.trim() || Number(item.unitPrice || 0));
+  const itemBulletsHtml = lineItems.length
+    ? `<ul>${lineItems
+        .map((item) => {
+          const desc = item.description?.trim() ? ` - ${escapeHtml(item.description)}` : "";
+          return `<li><strong>${escapeHtml(item.title || "-")}</strong>${desc}: ${formatPounds(lineItemTotal(item))}</li>`;
+        })
+        .join("")}</ul>`
+    : "";
+  const combinedDescription = [itemBulletsHtml, extraBody].filter(Boolean).join("") || "-";
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    #doc-target{font-family:sans-serif;-webkit-font-smoothing:antialiased;color:#000;line-height:1.6em;margin:0 auto;}
-    #outer{margin-bottom:10px;width:747px;margin-left:auto;margin-right:auto;background:#fff;}
-    body{padding:0;margin:0;font-family:'Helvetica Neue','Helvetica',Helvetica,Arial,sans-serif;color:black;background:#E8E8E8;}
-    .main-container{padding:0 20px;}
-    .top-orange-line{padding:8px 0;border-top:3px solid #DD2D3E;}
-    .header{display:flex;}
-    .header .col-1{width:55%;}
-    .header .col-2{width:45%;}
-    .header-col-1-details p,.header-col-2-details p{font-size:13px;margin:0;padding:0;line-height:16.5px;font-family:'Helvetica Neue','Helvetica',Helvetica,Arial,sans-serif;}
-    .user-detail{display:flex;justify-content:space-between;}
-    .u-1{width:71px;}
-    .u-2{text-align:right!important;flex:1;overflow-wrap:anywhere;}
-    .logo img{display:block;width:100%;max-width:180px;padding-bottom:10px;}
-    .mail-heading p{border-bottom:3px solid #DD2D3E;font-size:20px;font-weight:bold;padding-bottom:0;margin:16px 0 13px;}
-    .description-container{margin:10px 0;line-height:17.5px;}
-    .description-header,.final-price-footer{background-color:#DD2D3E;font-weight:bold;font-size:13px;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 20px;}
-    .description-header p,.final-price-footer p,.discount-price-footer p{margin:0;padding:10px 0;}
-    .description-body{background-color:PapayaWhip;}
-    .job-description-div,.description-div,.discount-price-footer{padding:0 20px;font-size:13px;}
-    .discount-price-footer{display:flex;align-items:center;justify-content:space-between;font-weight:bold;}
-    .job-description-div{border-bottom:1px solid #DD2D3E;display:flex;align-items:center;}
-    .job-description-div p{padding:10px 0;margin:0;}
-    .description-div{border-bottom:2px solid #DD2D3E;min-height:95px;overflow-wrap:anywhere;}
-    .note-container{line-height:17.5px;}
-    .note-container p{font-size:13px;margin:5px 0;}
-    .note{margin:5px 0;padding:5px 0!important;font-size:15px!important;font-weight:bold;border-bottom:2px solid #DD2D3E;}
-    @page{size:850px 900px;margin:0!important;padding:0!important}
-    @media(max-width:820px){#outer{width:100%;}.header{display:block}.header .col-1,.header .col-2{width:100%;}.header .col-2{margin-top:14px;}}
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: 'Helvetica Neue', 'Helvetica', Helvetica, Arial, sans-serif;
+      color: #000000;
+      background: #ffffff;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    #outer {
+      width: 100%;
+      max-width: 747px;
+      margin: 0 auto 10px;
+      background: #ffffff;
+    }
+    .main-container { padding: 8px 16px 20px; }
+    .top-orange-line { padding: 8px 0px; border-top: 3px solid #DD2D3E; }
+    .logo img { display: block; width: 100%; max-width: 180px; padding-bottom: 10px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+    .header .col-1 { width: 54%; }
+    .header .col-2 { width: 46%; }
+    .header-col-1-details p, .header-col-2-details p {
+      font-size: 13px;
+      margin: 0px;
+      padding: 0px;
+      line-height: 17px;
+      font-family: 'Helvetica Neue', 'Helvetica', Helvetica, Arial, sans-serif;
+    }
+    .user-detail { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+    .u-1 { min-width: 82px; color: #333; }
+    .u-2 { text-align: right; overflow-wrap: anywhere; }
+    .mail-heading p {
+      border-bottom: 3px solid #DD2D3E;
+      font-size: 20px;
+      font-weight: bold;
+      padding-bottom: 4px;
+      margin: 14px 0px 18px;
+      ${isPaid ? "color: green;" : ""}
+    }
+    .description-container { margin: 10px 0px; line-height: 17.5px; }
+    .description-header, .final-price-footer {
+      background-color: #DD2D3E;
+      font-weight: bold;
+      font-size: 13px;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 20px;
+    }
+    .description-header p, .final-price-footer p { margin: 0px; }
+    .description-body { background-color: PapayaWhip; }
+    .job-description-div, .description-div, .discount-price-footer {
+      padding: 0px 20px;
+      font-size: 13px;
+    }
+    .job-description-div {
+      border-bottom: 1px solid #DD2D3E;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .job-description-div p { padding: 10px 0px; margin: 0px; font-weight: 600; }
+    .description-div {
+      border-bottom: 2px solid #DD2D3E;
+      padding-top: 8px;
+      padding-bottom: 10px;
+      overflow-wrap: anywhere;
+    }
+    .description-body ul, .description-body ol { padding-left: 22px; margin: 6px 0px; }
+    .discount-price-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: bold;
+      border-bottom: 2px solid #DD2D3E;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    .discount-price-footer p { margin: 0px; }
+    .sub-balance-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: bold;
+      border-bottom: 1px solid #eee;
+    }
+    .sub-balance-row.paid { background: #f0fdf4; color: #16a34a; }
+    .sub-balance-row.partial { background: #fff7ed; color: #c2410c; }
+    .paid-stamp-row { text-align: right; padding-top: 10px; }
+    .paid-stamp-row img { width: 185px; max-width: 100%; }
+    .note-container { line-height: 17.5px; margin-top: 12px; }
+    .note-container p, .note-container div { font-size: 13px; margin: 5px 0px; overflow-wrap: anywhere; }
+    .note, .payment-heading {
+      margin: 8px 0px 6px;
+      padding: 5px 0px !important;
+      font-size: 15px !important;
+      font-weight: bold;
+      border-bottom: 2px solid #DD2D3E;
+    }
+    .payment-box {
+      margin-top: 14px;
+      background-color: #fff8f8;
+      border: 1px solid #DD2D3E;
+      border-radius: 10px;
+      padding: 18px 22px;
+    }
+    .payment-box-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #DD2D3E;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 0 0 10px;
+      text-align: center;
+    }
+    .payment-list { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+    .payment-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-bottom: 1px solid #eee;
+      background: #fff;
+    }
+    .payment-list li strong { color: #DD2D3E; }
+    .payment-ref { font-size: 11px; color: #666; margin: 10px 0 0; font-style: italic; text-align: center; }
+    .doc-footer {
+      margin-top: 18px;
+      padding: 12px 18px;
+      background-color: #DD2D3E;
+      color: white;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: bold;
+    }
+    .doc-footer a { color: white; }
+    @media only screen and (max-width: 600px) {
+      .main-container { padding: 6px 8px 14px; }
+      .header { flex-direction: column; gap: 12px; }
+      .header .col-1, .header .col-2 { width: 100%; }
+    }
   </style>
 </head>
 <body>
-  <div id="outer"><div id="doc-target"><div id="lipsum"><div class="main-container">
-    <div class="top-orange-line"></div>
-    <div class="logo"><img src="${oldCrmLogoUrl}" title="logo" alt="Company logo" /></div>
-    <div class="header">
-      <div class="col-1"><div class="header-col-1-details">
-        <p style="font-weight: bold;">E Electrics | E Electrics Limited</p>
-        <p style="font-weight: bold;">Head Office: Dent Close, Essex,RM15 5DS</p>
-        <p>Registration No: 12418331 </p>
-        <p>NAPIT Member No: 65513 </p>
-        <p>info@eelectrics.co.uk | 0800 999 1452 </p>
-      </div></div>
-      <div class="col-2"><div class="header-col-2-details">
-        ${previewDetailRow(`${title} :`, form.documentNo || "-")}
-        ${previewDetailRow("Date :", formatOldDate(form.issueDate))}
-        ${previewDetailRow("FAO :", clientName || "-")}
-        ${previewDetailRow("Address :", form.addressLine || "-")}
-        ${form.extraAddress ? previewDetailRow("Address 2 :", form.extraAddress) : ""}
+  <div id="outer">
+    <div id="doc-target">
+      <div class="main-container">
+        <div class="top-orange-line"></div>
+        <div class="logo">
+          <img src="${oldCrmLogoUrl}" title="logo" alt="Company logo" />
+        </div>
+        <div class="header">
+          <div class="col-1">
+            <div class="header-col-1-details">
+              <p style="font-weight: bold;">E Electrics | E Electrics Limited</p>
+              <p style="font-weight: bold;">Head Office: Dent Close, Essex,RM15 5DS</p>
+              <p>Registration No: 12418331</p>
+              <p>NAPIT Member No: 65513</p>
+              <p>info@eelectrics.co.uk | 0800 999 1452</p>
+            </div>
+          </div>
+          <div class="col-2">
+            <div class="header-col-2-details">
+              ${previewDetailRow(`${title} :`, form.documentNo || "-")}
+              ${previewDetailRow("Date :", formatOldDate(form.issueDate))}
+              ${form.cc ? previewDetailRow("Ref / PO :", form.cc) : ""}
+              ${previewDetailRow("FAO :", clientName || "-")}
+              ${previewDetailRow("Address :", form.addressLine || "-")}
+              ${form.extraAddress ? previewDetailRow("Address 2 :", form.extraAddress) : ""}
+              ${form.postalCode ? previewDetailRow("Post Code :", form.postalCode) : ""}
+              ${
+                form.hasOccupier && (form.occupierFirstName || form.occupierAddressLine || form.occupierPostalCode)
+                  ? `${previewDetailRow("Occupier :", [form.occupierFirstName, form.occupierLastName].filter(Boolean).join(" ") || "-")}
+                     ${previewDetailRow("Site Addr :", form.occupierAddressLine || "-")}
+                     ${form.occupierExtraAddress ? previewDetailRow("Site Addr 2 :", form.occupierExtraAddress) : ""}
+                     ${form.occupierPostalCode ? previewDetailRow("Site Post :", form.occupierPostalCode) : ""}`
+                  : ""
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="mail-heading">
+          ${
+            isPaid
+              ? `<p>Invoice Paid <img src="${oldCrmPaidTickUrl}" width="18" style="vertical-align:middle;padding-left:4px;" alt="" /></p>`
+              : `<p>${escapeHtml(title)}</p>`
+          }
+        </div>
+
+        <div class="description-container">
+          <div class="description-header">
+            <p>Description</p>
+            <p>Price</p>
+          </div>
+          <div class="description-body">
+            <div class="job-description-div">
+              <img width="20" src="${oldCrmArrowUrl}" alt="" />
+              <p>${escapeHtml(form.jobTitle || "-")}</p>
+            </div>
+            <div class="description-div">${combinedDescription}</div>
+          </div>
+          <div class="description-footer">
+            ${
+              includeLabel
+                ? `<div class="discount-price-footer">
+                    <p>${escapeHtml(includeLabel)}</p>
+                    <p>${formatPounds(total)}</p>
+                  </div>`
+                : ""
+            }
+            <div class="final-price-footer">
+              <p>${isPaid ? "Total Paid" : "Total to be Paid"}</p>
+              <p>${formatPounds(total)}</p>
+            </div>
+            ${
+              !isPaid && paidAmount > 0
+                ? `<div class="sub-balance-row paid">
+                    <span>Total Paid to Date</span>
+                    <span>- ${formatPounds(paidAmount)}</span>
+                  </div>`
+                : ""
+            }
+            ${
+              isPartialCharge
+                ? `<div class="sub-balance-row partial">
+                    <span>Payment Requested Now (Partial Link)</span>
+                    <span>${formatPounds(partialAmount)}</span>
+                  </div>
+                  <div class="final-price-footer">
+                    <p>Remaining Balance Due Later</p>
+                    <p>${formatPounds(remainingAfterCharge)}</p>
+                  </div>`
+                : !isPaid && paidAmount > 0
+                  ? `<div class="final-price-footer">
+                      <p>Remaining Balance Due</p>
+                      <p>${formatPounds(remainingAmount)}</p>
+                    </div>`
+                  : ""
+            }
+          </div>
+        </div>
+
         ${
-          form.hasOccupier && (form.occupierFirstName || form.occupierAddressLine)
-            ? `
-        ${previewDetailRow("Site / Occupier :", [form.occupierFirstName, form.occupierLastName].filter(Boolean).join(" ") || "-")}
-        ${previewDetailRow("Site Address :", form.occupierAddressLine || form.occupierPostalCode || "-")}
-        ${form.occupierExtraAddress ? previewDetailRow("Site Address 2 :", form.occupierExtraAddress) : ""}
-            `
+          isPaid
+            ? `<div class="paid-stamp-row"><img src="${oldCrmPaidStampUrl}" alt="Paid" /></div>`
             : ""
         }
-      </div></div>
-    </div>
-    <div class="mail-heading"><p>${title}</p></div>
-    <div class="description-container">
-      <div class="description-header"><p>Description</p><p>Price</p></div>
-      <div class="description-body">
-        <div class="job-description-div"><p>${escapeHtml(form.jobTitle || "")}</p></div>
-        <div class="description-div">${[greeting, richText(form.body)].filter(Boolean).join("<br />") || "-"}</div>
+
+        ${notes ? `<div class="note-container"><p class="note">Notes:</p><div>${notes}</div></div>` : ""}
+
+        ${
+          !isPaid
+            ? `<div>
+                <p class="payment-heading">Payment Method</p>
+                <div class="payment-box">
+                  <p class="payment-box-title">Preferred Payment Method - Bank Transfer</p>
+                  <ul class="payment-list">
+                    <li><strong>Bank Name:</strong> <span>Barclays Bank</span></li>
+                    <li><strong>Account Name:</strong> <span>E electrics limited</span></li>
+                    <li><strong>Account Number:</strong> <span>23929884</span></li>
+                    <li><strong>Sort Code:</strong> <span>20-25-19</span></li>
+                  </ul>
+                  <p class="payment-ref">Please quote ${escapeHtml(form.documentNo || "invoice number")} as reference</p>
+                </div>
+              </div>`
+            : ""
+        }
+
+        <div class="doc-footer">
+          &copy; 2023 EElectrics. All rights reserved. For bookings and inquiries, contact us at <a href="mailto:info@eelectrics.co.uk">info@eelectrics.co.uk.</a>
+        </div>
       </div>
-      <div class="description-footer">
-        ${includeLabel ? `<div class="discount-price-footer"><p>${escapeHtml(includeLabel)}</p><p>${formatPounds(form.total)}</p></div>` : ""}
-        <div class="final-price-footer"><p>Total to be Paid</p><p>${formatPounds(form.total)}</p></div>
-      </div>
     </div>
-    ${notes ? `<div class="note-container"><p class="note">Notes:</p><p>${notes}</p></div>` : ""}
-  </div></div></div></div>
+  </div>
 </body>
 </html>`;
 }
@@ -820,13 +1009,19 @@ export function DocumentFormPage() {
       bookingDate: form.bookingDate || form.issueDate,
       firstName: form.firstName,
       lastName: form.lastName,
+      email: form.email,
+      phone: form.phone,
+      postalCode: form.postalCode,
       addressLine: form.addressLine,
       extraAddress: form.extraAddress,
+      jobTitle: form.jobTitle,
       greeting: form.greeting,
+      description: form.description,
       emailNote: form.emailNote,
       hasOccupier: form.hasOccupier,
       occupierFirstName: form.occupierFirstName,
       occupierLastName: form.occupierLastName,
+      occupierPhone: form.occupierPhone,
       occupierAddressLine: form.occupierAddressLine,
       occupierPostalCode: form.occupierPostalCode,
       occupierExtraAddress: form.occupierExtraAddress
@@ -841,17 +1036,25 @@ export function DocumentFormPage() {
       issueDate: form.issueDate,
       firstName: form.firstName,
       lastName: form.lastName,
+      email: form.email,
+      phone: form.phone,
+      cc: form.cc,
+      postalCode: form.postalCode,
       addressLine: form.addressLine,
       extraAddress: form.extraAddress,
       jobTitle: form.jobTitle,
       greeting: form.greeting,
-      body: isBillingDocument ? invoiceBodyFromItems(form.description || form.emailBody, selectedLineItems) : form.description || form.emailBody,
+      body: form.description || form.emailBody,
       emailNote: form.emailNote,
       includeOptions: computedIncludeOptions,
+      lineItems: selectedLineItems,
       total: documentAmount,
+      paidAmount: form.paidAmount ? Number(form.paidAmount) : 0,
+      partialPaymentAmount: form.partialPaymentAmount ? Number(form.partialPaymentAmount) : 0,
       hasOccupier: form.hasOccupier,
       occupierFirstName: form.occupierFirstName,
       occupierLastName: form.occupierLastName,
+      occupierPhone: form.occupierPhone,
       occupierAddressLine: form.occupierAddressLine,
       occupierPostalCode: form.occupierPostalCode,
       occupierExtraAddress: form.occupierExtraAddress
@@ -1324,18 +1527,18 @@ export function DocumentFormPage() {
               ) : null}
             </div>
             <div className="rounded-2xl border border-border/50 bg-card/75 p-4 shadow-sm backdrop-blur-xl">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background text-foreground hover:bg-secondary" onClick={() => navigate(-1)}>
-                  <ArrowLeft className="h-5 w-5" /> Back
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background px-3 text-xs text-foreground hover:bg-secondary sm:text-sm" onClick={() => navigate(-1)}>
+                  <ArrowLeft className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> Back
                 </Button>
-                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background text-foreground hover:bg-secondary" onClick={() => submitDocument({ sendMail: false, status: "DRAFT" })} loading={mutation.isPending}>
-                  <Save className="h-5 w-5" /> Save Draft
+                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background px-3 text-xs text-foreground hover:bg-secondary sm:text-sm" onClick={() => submitDocument({ sendMail: false, status: "DRAFT" })} loading={mutation.isPending}>
+                  <Save className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> Save Draft
                 </Button>
-                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background text-foreground hover:bg-secondary" onClick={previewPdf}>
-                  <FileText className="h-5 w-5" /> Preview PDF
+                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background px-3 text-xs text-foreground hover:bg-secondary sm:text-sm" onClick={previewPdf}>
+                  <FileText className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> Preview PDF
                 </Button>
-                <Button className="h-12 rounded-xl" onClick={() => submitDocument()} disabled={!form.firstName || !form.jobTitle} loading={mutation.isPending}>
-                  <Send className="h-5 w-5" /> Send {billingNoun}
+                <Button className="h-12 rounded-xl px-3 text-xs sm:text-sm" onClick={() => submitDocument()} disabled={!form.firstName || !form.jobTitle} loading={mutation.isPending}>
+                  <Send className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> Send {billingNoun}
                 </Button>
               </div>
             </div>
@@ -1555,18 +1758,18 @@ export function DocumentFormPage() {
             </div>
 
             <div className="rounded-2xl border border-border/50 bg-card/75 p-4 shadow-sm backdrop-blur-xl">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background text-foreground hover:bg-secondary" onClick={() => navigate(-1)}>
-                  <ArrowLeft className="h-5 w-5" /> Back
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background px-3 text-xs text-foreground hover:bg-secondary sm:text-sm" onClick={() => navigate(-1)}>
+                  <ArrowLeft className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> Back
                 </Button>
-                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background text-foreground hover:bg-secondary" onClick={() => submitDocument({ sendMail: false, status: "DRAFT" })} loading={mutation.isPending}>
-                  <Save className="h-5 w-5" /> Save Draft
+                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background px-3 text-xs text-foreground hover:bg-secondary sm:text-sm" onClick={() => submitDocument({ sendMail: false, status: "DRAFT" })} loading={mutation.isPending}>
+                  <Save className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> Save Draft
                 </Button>
-                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background text-foreground hover:bg-secondary" onClick={previewBooking}>
-                  <FileText className="h-5 w-5" /> Preview
+                <Button type="button" variant="outline" className="h-12 rounded-xl border-border/70 bg-background px-3 text-xs text-foreground hover:bg-secondary sm:text-sm" onClick={previewBooking}>
+                  <FileText className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> Preview
                 </Button>
-                <Button className="h-12 rounded-xl" onClick={() => submitDocument()} disabled={!form.firstName || !form.jobTitle} loading={mutation.isPending}>
-                  <Send className="h-5 w-5" /> Send Booking Email
+                <Button className="h-12 rounded-xl px-2.5 text-xs sm:px-3 sm:text-sm" onClick={() => submitDocument()} disabled={!form.firstName || !form.jobTitle} loading={mutation.isPending}>
+                  <Send className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> <span className="truncate">Send Booking</span>
                 </Button>
               </div>
             </div>
@@ -1673,7 +1876,7 @@ export function DocumentFormPage() {
             <Input type="file" multiple accept="image/*" onChange={handleImages} />
           </label>
 
-          <div className="min-h-11 rounded-md border md:col-span-3">
+          <div className="min-h-11 rounded-xl border border-border/70 bg-background/40 md:col-span-3">
             {form.attachments.length ? (
               <div className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-4">
                 {form.attachments.map((attachment, index) => (
@@ -1808,14 +2011,14 @@ function PreviewHtmlDialog({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto bg-secondary/50 p-2 sm:p-4">
-          <div data-preview-viewport={previewMode} className={`mx-auto h-full min-h-[640px] overflow-hidden rounded-xl border border-border/70 bg-white shadow-sm transition-[width] duration-200 ${previewMode === "mobile" ? "w-full max-w-[390px]" : "w-full max-w-[1040px]"}`}>
+        <div className="min-h-0 flex-1 overflow-auto bg-slate-200/70 p-2 dark:bg-slate-900/75 sm:p-5">
+          <div data-preview-viewport={previewMode} className={`mx-auto h-full min-h-[420px] overflow-hidden rounded-2xl border border-border/70 bg-white shadow-[0_20px_50px_rgba(15,23,42,0.16)] transition-[width] duration-200 sm:min-h-[640px] ${previewMode === "mobile" ? "w-full max-w-[390px]" : "w-full max-w-[920px]"}`}>
             {preview ? (
               <iframe
                 ref={frameRef}
                 title={preview.title}
                 srcDoc={preview.html}
-                className="h-full min-h-[640px] w-full bg-white"
+                className="h-[calc(100dvh-10rem)] min-h-[420px] w-full bg-white sm:h-full sm:min-h-[640px]"
               />
             ) : null}
           </div>
@@ -1856,10 +2059,10 @@ function SortableInvoiceItemRow({
       >
         <GripVertical className="h-4 w-4" />
       </button>
-      <Input className={`h-9 min-w-0 ${invoiceInputClass}`} value={item.title} onChange={(event) => onUpdate(index, { title: event.target.value })} placeholder="Item description" />
+      <Input className={`h-10 min-w-0 sm:h-9 ${invoiceInputClass}`} value={item.title} onChange={(event) => onUpdate(index, { title: event.target.value })} placeholder="Item description" />
       <label className="col-start-2 grid gap-1 sm:col-start-auto sm:block">
         <span className="text-[11px] font-medium text-muted-foreground sm:hidden">Price</span>
-        <Input className={`h-9 text-right ${invoiceInputClass}`} type="number" value={String(item.unitPrice)} onChange={(event) => onUpdate(index, { unitPrice: Number(event.target.value) })} />
+        <Input className={`h-10 text-right sm:h-9 ${invoiceInputClass}`} type="number" value={String(item.unitPrice)} onChange={(event) => onUpdate(index, { unitPrice: Number(event.target.value) })} />
       </label>
       <div className="col-start-2 flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-2 text-sm font-medium sm:col-start-auto sm:block sm:bg-transparent sm:px-0 sm:py-0 sm:pr-2 sm:text-right">
         <span className="text-xs text-muted-foreground sm:hidden">Amount</span>
@@ -1905,12 +2108,12 @@ function InvoiceClientPicker({
 
   return (
     <div ref={wrapperRef} className="relative">
-      <div className="flex h-10 items-center overflow-hidden rounded-lg border border-[#cbd5e1] bg-white text-[#111827] shadow-none transition focus-within:ring-2 focus-within:ring-primary/20 dark:border-border/70 dark:bg-background dark:text-foreground">
+      <div className="flex h-11 items-center overflow-hidden rounded-lg border border-[#cbd5e1] bg-white text-[#111827] shadow-none transition focus-within:ring-2 focus-within:ring-primary/20 dark:border-border/70 dark:bg-background dark:text-foreground sm:h-10">
         <div className="flex h-full w-10 shrink-0 items-center justify-center border-r border-[#cbd5e1] text-slate-500 dark:border-border/70 dark:text-muted-foreground">
           <User className="h-4 w-4" />
         </div>
         <Input
-          className="h-full min-w-0 rounded-none border-0 bg-transparent px-3 py-0 text-sm text-inherit shadow-none placeholder:text-[#94a3b8] focus:ring-0 dark:placeholder:text-muted-foreground"
+          className="h-full min-w-0 rounded-none border-0 bg-transparent px-3 py-0 text-base text-inherit shadow-none placeholder:text-[#94a3b8] focus:ring-0 dark:placeholder:text-muted-foreground sm:text-sm"
           value={value}
           onFocus={() => setOpen(true)}
           onChange={(event) => {
@@ -2081,7 +2284,7 @@ function IconField({
     <label className="space-y-2">
       <span className={fieldLabelClass}>{label}</span>
       <div className="flex">
-        <div className={`flex h-10 w-10 items-center justify-center rounded-l-md border border-r-0 text-muted-foreground ${iconClassName ?? ""}`}>
+        <div className={`flex h-11 w-10 items-center justify-center rounded-l-md border border-r-0 text-muted-foreground sm:h-10 ${iconClassName ?? ""}`}>
           <Icon className="h-4 w-4" />
         </div>
         <Input className={`rounded-l-none ${inputClassName ?? ""}`} type={type} value={value} onChange={(event) => onChange(event.target.value)} />
@@ -2174,7 +2377,7 @@ function RichTextarea({
     setLinkOpen(false);
     setLinkUrl("");
   };
-  const toolButtonClass = "flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-secondary hover:text-foreground";
+  const toolButtonClass = "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:h-8 sm:w-8";
 
   return (
     <div className="overflow-hidden rounded-lg border border-[#cbd5e1] bg-white text-[#111827] shadow-none transition focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20 dark:border-border/70 dark:bg-background dark:text-foreground">
@@ -2226,7 +2429,7 @@ function RichTextarea({
         role="textbox"
         aria-multiline="true"
         aria-label={ariaLabel}
-        className={`${minHeight} max-h-[420px] overflow-y-auto bg-white px-3 py-3 text-sm leading-6 text-[#111827] outline-none empty:before:pointer-events-none empty:before:text-[#94a3b8] empty:before:content-['Start_writing...'] [&_h1]:my-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:leading-tight [&_h2]:my-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:leading-tight [&_h3]:my-1.5 [&_h3]:text-lg [&_h3]:font-semibold [&_h4]:my-1.5 [&_h4]:text-base [&_h4]:font-semibold dark:bg-background dark:text-foreground dark:empty:before:text-muted-foreground`}
+        className={`${minHeight} max-h-[420px] overflow-y-auto bg-white px-3 py-3 text-base leading-6 text-[#111827] outline-none empty:before:pointer-events-none empty:before:text-[#94a3b8] empty:before:content-['Start_writing...'] [&_h1]:my-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:leading-tight [&_h2]:my-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:leading-tight [&_h3]:my-1.5 [&_h3]:text-lg [&_h3]:font-semibold [&_h4]:my-1.5 [&_h4]:text-base [&_h4]:font-semibold dark:bg-background dark:text-foreground dark:empty:before:text-muted-foreground sm:text-sm`}
         onInput={emitValue}
       />
     </div>

@@ -24,6 +24,22 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use((response) => {
+  const contentType = String(response.headers?.["content-type"] ?? "").toLowerCase();
+  const isHtmlPayload =
+    contentType.includes("text/html") ||
+    (typeof response.data === "string" && /^\s*(<!doctype|<html|<head|<body)/i.test(response.data));
+
+  if (isHtmlPayload) {
+    const baseUrl = String(api.defaults.baseURL ?? "");
+    return Promise.reject(
+      new Error(`API at ${baseUrl} returned HTML instead of JSON. Check that the CRM backend is running on this port.`)
+    );
+  }
+
+  return response;
+});
+
 export const crmApi = {
   login: async (payload: { email: string; password: string }) =>
     (await api.post<{ token: string; user: { name: string; email: string; role: string } }>("/auth/login", payload)).data,
@@ -41,6 +57,11 @@ export const crmApi = {
   clients: async (q?: string) => (await api.get<Client[]>("/clients", { params: { q } })).data,
   client: async (id: string) => (await api.get<Client>(`/clients/${id}`)).data,
   updateClient: async (id: string, payload: unknown) => (await api.put<Client>(`/clients/${id}`, payload)).data,
+  deleteClient: async (id: string) => (await api.delete<{ id: string; deleted: boolean }>(`/clients/${id}`)).data,
+  bulkUpdateClients: async (payload: { ids: string[]; company?: string; notes?: string }) =>
+    (await api.post<{ updatedCount: number; ids: string[] }>("/clients/bulk-update", payload)).data,
+  bulkDeleteClients: async (ids: string[]) =>
+    (await api.post<{ deletedCount: number; ids: string[] }>("/clients/bulk-delete", { ids })).data,
   documents: async (params?: { type?: DocumentType; status?: string; q?: string; clientId?: string }) =>
     (await api.get<DocumentRecord[]>("/documents", { params })).data,
   document: async (id: string) => (await api.get<DocumentRecord>(`/documents/${id}`)).data,
@@ -48,6 +69,18 @@ export const crmApi = {
   updateDocument: async (id: string, payload: unknown) =>
     (await api.put<DocumentRecord>(`/documents/${id}`, payload)).data,
   deleteDocument: async (id: string) => (await api.delete<{ id: string; deleted: boolean }>(`/documents/${id}`)).data,
+  bulkUpdateDocuments: async (payload: {
+    ids: string[];
+    status?: string;
+    paymentStatus?: "PAID" | "NOT_PAID" | "PARTIALLY_PAID";
+    bookingConfirmed?: boolean;
+    issueDate?: string;
+    dueDate?: string;
+    bookingDate?: string;
+    emailNote?: string;
+  }) => (await api.post<{ updatedCount: number; ids: string[] }>("/documents/bulk-update", payload)).data,
+  bulkDeleteDocuments: async (ids: string[]) =>
+    (await api.post<{ deletedCount: number; ids: string[] }>("/documents/bulk-delete", { ids })).data,
   cloneDocument: async (id: string) => (await api.post<DocumentRecord>(`/documents/${id}/clone`, {})).data,
   sendDocument: async (id: string) => (await api.post<DocumentRecord>(`/documents/${id}/send`, {})).data,
   markPaid: async (id: string) => (await api.post<DocumentRecord>(`/documents/${id}/mark-paid`, {})).data,

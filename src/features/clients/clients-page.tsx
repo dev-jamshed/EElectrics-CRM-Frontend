@@ -1,17 +1,61 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowUpRight, Building2, CalendarDays, FileText, Mail, Phone, Receipt, UserRound } from "lucide-react";
-import { useMemo } from "react";
+import { ArrowUpRight, Building2, CalendarDays, FileText, Mail, Pencil, Phone, Receipt, Trash2, UserRound } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataTable } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { crmApi } from "@/lib/api";
 import { displayName } from "@/lib/utils";
 import type { Client } from "@/types/crm";
+import { BulkEditClientsDialog } from "./bulk-edit-clients-dialog";
 
 export function ClientsPage() {
+  const queryClient = useQueryClient();
   const { data = [], isLoading } = useQuery({ queryKey: ["clients"], queryFn: () => crmApi.clients() });
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [clearTableSelection, setClearTableSelection] = useState<(() => void) | null>(null);
+
+  const deleteClientMutation = useMutation({
+    mutationFn: (id: string) => crmApi.deleteClient(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      setPendingDeleteId(null);
+      toast.success("Client deleted");
+    },
+    onError: () => toast.error("Unable to delete client")
+  });
+
+  const bulkUpdateMutation = useMutation({
+    mutationFn: (payload: { ids: string[]; company?: string; notes?: string }) => crmApi.bulkUpdateClients(payload),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      setBulkEditOpen(false);
+      clearTableSelection?.();
+      toast.success(`Updated ${result.updatedCount} clients`);
+    },
+    onError: () => toast.error("Unable to update selected clients")
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids: string[]) => crmApi.bulkDeleteClients(ids),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      setBulkDeleteOpen(false);
+      clearTableSelection?.();
+      toast.success(`Deleted ${result.deletedCount} clients`);
+    },
+    onError: () => toast.error("Unable to delete selected clients")
+  });
 
   const columns = useMemo<ColumnDef<Client>[]>(() => [
     {
@@ -25,7 +69,7 @@ export function ClientsPage() {
       cell: ({ row }) => (
         <div className="min-w-0 space-y-1.5">
           {row.original.email ? (
-            <Link className="flex min-w-0 items-center gap-2 text-xs font-medium text-blue-600 hover:underline" to={`/clients/${row.original.id}`} title={row.original.email}>
+            <Link className="flex min-w-0 items-center gap-2 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400" to={`/clients/${row.original.id}`} title={row.original.email}>
               <Mail className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{row.original.email}</span>
             </Link>
@@ -62,11 +106,23 @@ export function ClientsPage() {
       header: "Action",
       id: "actions",
       cell: ({ row }) => (
-        <Button asChild variant="outline" size="sm" className="rounded-xl border-primary/20 bg-primary/5 text-primary hover:bg-primary/10">
-          <Link to={`/clients/${row.original.id}`}>
-            View <ArrowUpRight className="h-4 w-4" />
-          </Link>
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button asChild variant="outline" size="sm" className="rounded-xl border-primary/20 bg-primary/5 text-primary hover:bg-primary/10">
+            <Link to={`/clients/${row.original.id}`}>
+              View <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Delete ${displayName(row.original)}`}
+            className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10"
+            onClick={() => setPendingDeleteId(row.original.id)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       )
     }
   ], []);
@@ -96,19 +152,94 @@ export function ClientsPage() {
           <div className="py-12 text-center text-muted-foreground">Loading clients...</div>
         ) : (
           <DataTable
-            data={data}
+            data={Array.isArray(data) ? data : []}
             columns={columns}
             searchPlaceholder="Search clients"
+            getRowId={(client) => client.id}
+            enableSelection
+            renderBulkActions={({ selectedIds: ids, clearSelection }) => (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-9 rounded-xl border-border/70 bg-background px-3 text-xs font-semibold shadow-sm"
+                  onClick={() => {
+                    setSelectedIds(ids);
+                    setClearTableSelection(() => clearSelection);
+                    setBulkEditOpen(true);
+                  }}
+                >
+                  <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                  Bulk Edit
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  className="h-9 rounded-xl px-3 text-xs font-semibold shadow-sm"
+                  onClick={() => {
+                    setSelectedIds(ids);
+                    setClearTableSelection(() => clearSelection);
+                    setBulkDeleteOpen(true);
+                  }}
+                >
+                  <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                  Bulk Delete
+                </Button>
+              </>
+            )}
             getMobileTitle={(client) => displayName(client)}
             getMobileDescription={(client) => [client.email, client.phone, client.company].filter(Boolean).join(" | ")}
             getMobileMeta={(client) => <Badge className="rounded-full">{client.totals?.bookings ?? 0} jobs</Badge>}
             getMobileHref={(client) => `/clients/${client.id}`}
+            getMobileActions={(client) => (
+              <Button type="button" size="sm" variant="ghost" className="h-9 rounded-xl px-3 text-destructive hover:bg-destructive/10" onClick={() => setPendingDeleteId(client.id)}>
+                <Trash2 className="h-4 w-4" /> Delete
+              </Button>
+            )}
             emptyText="No clients found."
             desktopAt="lg"
             tableMinWidth="760px"
           />
         )}
       </section>
+
+      <BulkEditClientsDialog
+        open={bulkEditOpen}
+        selectedCount={selectedIds.length}
+        loading={bulkUpdateMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open && !bulkUpdateMutation.isPending) setBulkEditOpen(false);
+        }}
+        onConfirm={(payload) => bulkUpdateMutation.mutate({ ids: selectedIds, ...payload })}
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        title={`Delete ${selectedIds.length} clients?`}
+        description="This removes the selected client profiles. Connected invoices, bookings, and email history remain safely intact without a linked client."
+        confirmLabel={`Delete ${selectedIds.length}`}
+        loading={bulkDeleteMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open && !bulkDeleteMutation.isPending) setBulkDeleteOpen(false);
+        }}
+        onConfirm={() => bulkDeleteMutation.mutate(selectedIds)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Delete client?"
+        description="This removes the client profile from the directory. Linked documents stay preserved."
+        confirmLabel="Delete"
+        loading={deleteClientMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open && !deleteClientMutation.isPending) setPendingDeleteId(null);
+        }}
+        onConfirm={() => {
+          if (pendingDeleteId) deleteClientMutation.mutate(pendingDeleteId);
+        }}
+      />
     </div>
   );
 }
@@ -141,8 +272,8 @@ function MiniMetric({
   tone: "blue" | "green" | "red";
 }) {
   const tones = {
-    blue: "bg-blue-500/10 text-blue-600",
-    green: "bg-emerald-500/10 text-emerald-600",
+    blue: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    green: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
     red: "bg-primary/10 text-primary"
   };
   return (

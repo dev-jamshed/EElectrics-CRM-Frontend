@@ -32,8 +32,8 @@ export function AddressSelector({
   postcodeLabel,
   addressLabel,
   address2Label,
-  inputClassName = "h-10 rounded-r-lg border border-[#cbd5e1] bg-white text-sm dark:border-border/70 dark:bg-background text-foreground",
-  iconClassName = "border-border/70 bg-background text-muted-foreground",
+  inputClassName = "h-11 rounded-r-xl border border-input bg-background text-base text-foreground sm:h-10 sm:text-sm",
+  iconClassName = "border-input bg-background text-muted-foreground",
   fieldLabelClass = "text-xs font-semibold text-muted-foreground"
 }: AddressSelectorProps) {
   const [loading, setLoading] = useState(false);
@@ -81,11 +81,11 @@ export function AddressSelector({
         <label className="space-y-2">
           <span className={fieldLabelClass}>{resolvedPostcodeLabel}</span>
           <div className="flex">
-            <div className={`flex h-10 w-10 items-center justify-center rounded-l-lg border border-r-0 text-muted-foreground ${iconClassName}`}>
+            <div className={`flex h-11 w-10 items-center justify-center rounded-l-xl border border-r-0 text-muted-foreground sm:h-10 ${iconClassName}`}>
               <Hash className="h-4 w-4" />
             </div>
             <Input
-              className="h-10 rounded-none border border-[#cbd5e1] bg-white text-sm uppercase dark:border-border/70 dark:bg-background text-foreground focus:ring-2 focus:ring-primary/20"
+              className="h-11 rounded-none border border-input bg-background text-base uppercase text-foreground focus:ring-2 focus:ring-primary/20 sm:h-10 sm:text-sm"
               placeholder="e.g. RM15 5DS"
               value={postcode}
               onChange={(e) => onPostcodeChange(e.target.value)}
@@ -98,7 +98,7 @@ export function AddressSelector({
             />
             <Button
               type="button"
-              className="h-10 w-11 rounded-l-none rounded-r-lg bg-[#ef1228] px-0 hover:bg-[#d90f22]"
+              className="h-11 w-11 rounded-l-none rounded-r-xl bg-primary px-0 hover:bg-primary/90 sm:h-10"
               size="icon"
               onClick={handleSearch}
               disabled={loading}
@@ -125,7 +125,7 @@ export function AddressSelector({
           </div>
           <select
             aria-label="Select address from houses list"
-            className="h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm font-medium text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-border/70 dark:bg-background"
+            className="h-11 w-full rounded-xl border border-input bg-background px-3 text-base font-medium text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:h-10 sm:text-sm"
             value={selectedDropdownValue}
             onChange={(e) => handleSelectHouse(e.target.value)}
           >
@@ -150,7 +150,7 @@ export function AddressSelector({
         <label className="space-y-2">
           <span className={fieldLabelClass}>{resolvedAddressLabel} (Editable)</span>
           <div className="flex">
-            <div className={`flex h-10 w-10 items-center justify-center rounded-l-lg border border-r-0 text-muted-foreground ${iconClassName}`}>
+            <div className={`flex h-11 w-10 items-center justify-center rounded-l-xl border border-r-0 text-muted-foreground sm:h-10 ${iconClassName}`}>
               <Home className="h-4 w-4" />
             </div>
             <Input

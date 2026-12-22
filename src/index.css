@@ -60,11 +60,24 @@
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 4.75rem;
+    scroll-padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-background text-foreground antialiased overflow-x-hidden;
     letter-spacing: 0;
+    overflow-wrap: break-word;
+  }
+
+  img,
+  video {
+    max-inline-size: 100%;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
   }
 
   :where(button, a, [role="button"], input, select, textarea) {
@@ -150,6 +163,89 @@
 .auth-input:is(:autofill, :-webkit-autofill):focus-visible {
   outline: 2px solid hsl(var(--primary));
   outline-offset: 2px;
+}
+
+.booking-check-circle,
+.booking-check-mark {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .booking-card-enter {
+    animation: booking-card-in 480ms var(--motion-emphasized) both;
+  }
+
+  .booking-stagger-1 {
+    animation: content-swap 420ms var(--motion-emphasized) 90ms both;
+  }
+
+  .booking-stagger-2 {
+    animation: content-swap 420ms var(--motion-emphasized) 170ms both;
+  }
+
+  .booking-stagger-3 {
+    animation: content-swap 420ms var(--motion-emphasized) 250ms both;
+  }
+
+  .booking-halo-pulse {
+    animation: booking-halo 2.2s var(--motion-emphasized) 150ms both;
+  }
+
+  .booking-check-circle {
+    stroke-dasharray: 160;
+    stroke-dashoffset: 160;
+    animation: booking-stroke-draw 650ms var(--motion-emphasized) 120ms forwards;
+  }
+
+  .booking-check-mark {
+    stroke-dasharray: 64;
+    stroke-dashoffset: 64;
+    animation: booking-stroke-draw 420ms var(--motion-emphasized) 480ms forwards;
+  }
+
+  .booking-icon-pop {
+    animation: booking-pop 460ms var(--motion-emphasized) 100ms both;
+  }
+}
+
+@keyframes booking-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes booking-stroke-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes booking-halo {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes booking-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes content-swap {

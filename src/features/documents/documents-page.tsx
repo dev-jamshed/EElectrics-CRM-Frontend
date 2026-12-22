@@ -11,11 +11,16 @@ import { Button } from "@/components/ui/button";
 import { crmApi } from "@/lib/api";
 import { currency, displayName, documentTypeLabel, hasDocumentRevisionActivity, plainTextFromHtml } from "@/lib/utils";
 import type { DocumentRecord, DocumentType } from "@/types/crm";
+import { BulkEditDocumentsDialog, BulkRecordActionButtons, useBulkDocumentMutations } from "./bulk-edit-documents-dialog";
 
 export function DocumentsPage() {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [bulkRows, setBulkRows] = useState<DocumentRecord[]>([]);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [clearTableSelection, setClearTableSelection] = useState<(() => void) | null>(null);
   const type = (searchParams.get("type") as DocumentType | null) ?? "";
   const status = searchParams.get("status") ?? "";
   const clientId = searchParams.get("clientId") ?? "";
@@ -42,6 +47,17 @@ export function DocumentsPage() {
     onError: () => toast.error("Unable to delete")
   });
 
+  const { updateMutation: bulkUpdateMutation, deleteMutation: bulkDeleteMutation } = useBulkDocumentMutations({
+    onUpdated: () => {
+      setBulkEditOpen(false);
+      clearTableSelection?.();
+    },
+    onDeleted: () => {
+      setBulkDeleteOpen(false);
+      clearTableSelection?.();
+    }
+  });
+
   const bookingColumns: ColumnDef<DocumentRecord>[] =
     type === "BOOKING"
       ? [
@@ -49,7 +65,7 @@ export function DocumentsPage() {
             header: "Confirmed",
             accessorFn: (row) => (row.bookingConfirmed ? "Yes" : "No"),
             cell: ({ row }) => (
-              <Badge className={row.original.bookingConfirmed ? "rounded-full bg-emerald-500/10 text-emerald-600" : "rounded-full bg-amber-500/10 text-amber-600"}>
+              <Badge className={row.original.bookingConfirmed ? "rounded-full border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "rounded-full border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400"}>
                 {row.original.bookingConfirmed ? "Confirmed" : "Not confirmed"}
               </Badge>
             )
@@ -71,7 +87,7 @@ export function DocumentsPage() {
               const isPartial = (doc.paymentStatus === "PARTIALLY_PAID" || (paidAmount > 0 && paidAmount < total)) && !isPaid;
 
               if (isPaid) {
-                return <Badge className="rounded-full bg-emerald-500/10 text-emerald-600">Paid</Badge>;
+                return <Badge className="rounded-full border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Paid</Badge>;
               }
               if (isPartial) {
                 return (
@@ -80,7 +96,7 @@ export function DocumentsPage() {
                   </Badge>
                 );
               }
-              return <Badge className="rounded-full bg-amber-500/10 text-amber-600">Unpaid</Badge>;
+              return <Badge className="rounded-full border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400">Unpaid</Badge>;
             }
           },
           {
@@ -202,9 +218,25 @@ export function DocumentsPage() {
           <div className="py-12 text-center text-muted-foreground">Loading records...</div>
         ) : (
           <DataTable
-            data={data}
+            data={Array.isArray(data) ? data : []}
             columns={columns}
             searchPlaceholder="Search records"
+            getRowId={(record) => record.id}
+            enableSelection
+            renderBulkActions={({ selectedRows, clearSelection }) => (
+              <BulkRecordActionButtons
+                onEdit={() => {
+                  setBulkRows(selectedRows);
+                  setClearTableSelection(() => clearSelection);
+                  setBulkEditOpen(true);
+                }}
+                onDelete={() => {
+                  setBulkRows(selectedRows);
+                  setClearTableSelection(() => clearSelection);
+                  setBulkDeleteOpen(true);
+                }}
+              />
+            )}
             dateFilter={{
               label: "Filter by date",
               getValue: (record) => record.bookingDate || record.issueDate || record.createdAt
@@ -258,6 +290,33 @@ export function DocumentsPage() {
           if (pendingDeleteId) deleteMutation.mutate(pendingDeleteId);
         }}
       />
+
+      <BulkEditDocumentsDialog
+        open={bulkEditOpen}
+        selectedRows={bulkRows}
+        loading={bulkUpdateMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open && !bulkUpdateMutation.isPending) setBulkEditOpen(false);
+        }}
+        onConfirm={(payload) =>
+          bulkUpdateMutation.mutate({
+            ids: bulkRows.map((row) => row.id),
+            ...payload
+          })
+        }
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        title={`Delete ${bulkRows.length} records?`}
+        description="This will permanently remove all selected bookings, invoices or quotations. This action cannot be undone."
+        confirmLabel={`Delete ${bulkRows.length}`}
+        loading={bulkDeleteMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open && !bulkDeleteMutation.isPending) setBulkDeleteOpen(false);
+        }}
+        onConfirm={() => bulkDeleteMutation.mutate(bulkRows.map((row) => row.id))}
+      />
     </div>
   );
 }
@@ -265,12 +324,12 @@ export function DocumentsPage() {
 function StatusBadge({ status }: { status: string }) {
   const className =
     status === "PAID" || status === "CONFIRMED"
-      ? "bg-emerald-500/10 text-emerald-600"
+      ? "border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
       : status === "DRAFT"
-        ? "bg-amber-500/10 text-amber-600"
+        ? "border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400"
         : status === "CANCELLED"
-          ? "bg-red-500/10 text-red-600"
-          : "bg-blue-500/10 text-blue-600";
+          ? "border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400"
+          : "border border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-400";
   return <Badge className={`rounded-full ${className}`}>{status}</Badge>;
 }
 
