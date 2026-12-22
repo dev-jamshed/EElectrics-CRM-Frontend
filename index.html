@@ -3,7 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Modern CRM</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var t = localStorage.getItem("theme") || "system";
+        var d = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var dark = t === "dark" || (t === "system" && d);
+        document.documentElement.classList.toggle("dark", dark);
+        document.querySelector('meta[name="color-scheme"]').content = t === "light" || t === "dark" ? t : "light dark";
+      } catch (e) {}
+    </script>
+    <title>E Electrics CRM</title>
   </head>
   <body>
     <div id="root"></div>
