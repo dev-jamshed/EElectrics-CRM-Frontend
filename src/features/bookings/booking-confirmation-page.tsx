@@ -4,6 +4,7 @@ import { AlertTriangle, CalendarDays, CheckCircle2, FileText, Loader2, Mail, Map
 import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/page-title";
 import { plainTextFromHtml } from "@/lib/utils";
 
 const logoUrl = "https://res.cloudinary.com/djneoqoqk/image/upload/v1734727264/email_logo_aqoox6.png";
@@ -81,6 +82,7 @@ export function BookingConfirmationPage() {
   };
 
   const booking = confirmMutation.data;
+  useDocumentTitle(booking?.documentNo ? `${booking.documentNo} · Booking Confirmation` : "Booking Confirmation");
   const clientName = [booking?.client?.firstName, booking?.client?.lastName].filter(Boolean).join(" ").trim();
   const jobSummary = booking?.jobTitle ? plainTextFromHtml(booking.jobTitle) : "";
   const fullAddress = [booking?.addressLine, booking?.extraAddress].filter(Boolean).join(", ");

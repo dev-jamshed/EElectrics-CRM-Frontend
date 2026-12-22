@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { crmApi } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/page-title";
 import { currency, displayName, documentTypeLabel, plainTextFromHtml } from "@/lib/utils";
 import type { Client, DocumentRecord, DocumentType } from "@/types/crm";
 
@@ -46,6 +47,7 @@ export function ClientDetailPage() {
     queryFn: () => crmApi.client(id!),
     enabled: Boolean(id)
   });
+  useDocumentTitle(client ? `${displayName(client)} · Client` : "Client Details");
 
   const [editForm, setEditForm] = useState<EditableClient>({
     firstName: "",

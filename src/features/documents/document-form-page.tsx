@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { AddressSelector } from "@/features/addresses/address-selector";
 import { crmApi } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/page-title";
 import { readMailSnippets } from "@/lib/mail-snippets";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -763,6 +764,16 @@ export function DocumentFormPage() {
   });
 
   const seed = useMemo<DocumentRecord | undefined>(() => existing ?? source, [existing, source]);
+  const activeNoun = documentType === "BOOKING" ? "Booking" : documentType === "QUOTATION" ? "Quotation" : "Invoice";
+  useDocumentTitle(
+    isEdit
+      ? existing?.documentNo
+        ? `Edit ${existing.documentNo} · ${existing.type === "BOOKING" ? "Booking" : existing.type === "QUOTATION" ? "Quotation" : "Invoice"}`
+        : `Edit ${activeNoun}`
+      : isClone
+        ? `Clone ${activeNoun}`
+        : `Create ${activeNoun}`
+  );
   const copyDocumentText = !isEdit && Boolean(source) && !isClone;
   const submitLockedRef = useRef(false);
   const [invoiceNotesOpen, setInvoiceNotesOpen] = useState(true);

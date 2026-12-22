@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { crmApi } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/page-title";
 import { cn, displayName } from "@/lib/utils";
 import type { MailboxAttachment, MailboxMessage, MailboxThread } from "@/types/crm";
 
@@ -200,6 +201,9 @@ export function MailboxPage() {
     refetchInterval: 30000
   });
   const messages = thread?.messages ?? [];
+  const inboxUnreadCount = mailboxSummary?.inboxUnreadCount ?? mailboxSummary?.folderCounts?.inboxUnread ?? 0;
+  const unreadPrefix = inboxUnreadCount > 0 ? `(${inboxUnreadCount}) ` : "";
+  useDocumentTitle(thread?.subject ? `${unreadPrefix}${thread.subject} · Mailbox` : `${unreadPrefix}Mailbox`);
 
   useEffect(() => {
     if (searchParams.get("compose") === "1") return;

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { resolveRouteTitle, useDocumentTitle } from "@/lib/page-title";
 import { useAuth } from "@/features/auth/auth-provider";
 import { crmApi } from "@/lib/api";
 import { readNotificationSettings } from "@/lib/notification-settings";
@@ -186,7 +187,12 @@ export function AppShell() {
     return <Navigate to="/login" replace />;
   }
 
-  const pageTitle = currentPageTitle(location.pathname);
+  const pageTitle = resolveRouteTitle(location.pathname, location.search);
+  const managesOwnDocumentTitle =
+    location.pathname.startsWith("/clients/") ||
+    location.pathname.startsWith("/documents/") ||
+    location.pathname === "/mailbox";
+  useDocumentTitle(managesOwnDocumentTitle ? undefined : pageTitle);
   const openQuickLink = (to: string) => {
     navigate(to);
     setCommandOpen(false);
@@ -484,18 +490,6 @@ function SidebarContent({
       </div>
     </>
   );
-}
-
-function currentPageTitle(pathname: string) {
-  if (pathname === "/") return "Dashboard";
-  if (pathname === "/overview") return "Overview";
-  if (pathname.startsWith("/clients")) return "Clients";
-  if (pathname.startsWith("/mailbox")) return "Mailbox";
-  if (pathname.startsWith("/snippets")) return "Snippets";
-  if (pathname.startsWith("/settings")) return "Settings";
-  if (pathname.startsWith("/documents/new")) return "Create Record";
-  if (pathname.startsWith("/documents")) return "Work";
-  return "Overview";
 }
 
 function BrandLogo({ collapsed, compact }: { collapsed?: boolean; compact?: boolean }) {

@@ -17,6 +17,7 @@ import {
   Sun
 } from "lucide-react";
 import { crmApi } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/page-title";
 import { useAuth } from "./auth-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,6 +59,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { login, isAuthenticated } = useAuth();
   const rememberedEmail = localStorage.getItem(rememberedEmailKey) ?? "";
+  useDocumentTitle("Sign In");
 
   const [email, setEmail] = useState(rememberedEmail);
   const [password, setPassword] = useState("");

@@ -29,6 +29,7 @@ import {
   type LucideIcon
 } from "lucide-react";
 import { crmApi } from "@/lib/api";
+import { useDocumentTitle } from "@/lib/page-title";
 import { currency, displayName, documentDisplayTitle, documentTypeLabel, hasDocumentRevisionActivity, plainTextFromHtml } from "@/lib/utils";
 import { ComposeEmailDialog } from "@/components/compose-email-dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -72,6 +73,7 @@ export function DocumentDetailPage() {
     queryFn: () => crmApi.document(id!),
     enabled: Boolean(id)
   });
+  useDocumentTitle(doc ? `${doc.documentNo} · ${documentTypeLabel(doc.type)}` : "Record Details");
   const { data: bookingThread } = useQuery({
     queryKey: ["mailbox", "document-thread", id],
     queryFn: () => crmApi.mailboxThreadByDocument(id!),
