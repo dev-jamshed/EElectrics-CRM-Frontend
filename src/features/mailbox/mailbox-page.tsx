@@ -22,6 +22,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent as ReactKeyboardEvent, type SetStateAction } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { AttachmentCarouselModal, toCarouselItemsFromMailbox } from "@/components/attachment-carousel-modal";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { crmApi } from "@/lib/api";
@@ -31,7 +32,7 @@ import type { MailboxAttachment, MailboxMessage, MailboxThread } from "@/types/c
 
 type MailboxModal =
   | { type: "message"; message: MailboxMessage }
-  | { type: "attachment"; messageId: string; attachment: MailboxAttachment }
+  | { type: "attachment"; messageId: string; attachment: MailboxAttachment; attachments: MailboxAttachment[]; initialIndex: number; title?: string }
   | null;
 
 type ComposeState = { to: string; subject: string; body: string; files: File[] };
@@ -772,11 +773,20 @@ export function MailboxPage() {
 
                         {message.attachments?.length ? (
                           <div className="mt-4 flex flex-wrap gap-2">
-                            {message.attachments.map((attachment) => (
+                            {message.attachments.map((attachment, attachmentIndex) => (
                               <button
                                 key={attachment.id}
                                 type="button"
-                                onClick={() => setModal({ type: "attachment", messageId: message.id, attachment })}
+                                onClick={() =>
+                                  setModal({
+                                    type: "attachment",
+                                    messageId: message.id,
+                                    attachment,
+                                    attachments: message.attachments ?? [attachment],
+                                    initialIndex: attachmentIndex,
+                                    title: message.subject || "Email Attachments"
+                                  })
+                                }
                                 className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-secondary/50 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/10"
                               >
                                 <Paperclip className="h-3.5 w-3.5 shrink-0 text-primary" />
@@ -921,7 +931,20 @@ export function MailboxPage() {
         </div>
       </div>
 
-      {modal ? <MailboxPreviewModal modal={modal} onClose={() => setModal(null)} onOpenAttachment={setModal} /> : null}
+      {modal?.type === "message" ? (
+        <MailboxMessageModal message={modal.message} onClose={() => setModal(null)} onOpenAttachment={setModal} />
+      ) : null}
+      <AttachmentCarouselModal
+        open={modal?.type === "attachment"}
+        items={
+          modal?.type === "attachment"
+            ? toCarouselItemsFromMailbox(modal.messageId, modal.attachments, crmApi.mailboxAttachmentUrl)
+            : []
+        }
+        initialIndex={modal?.type === "attachment" ? modal.initialIndex : 0}
+        title={modal?.type === "attachment" ? modal.title || "Email Attachments" : "Email Attachments"}
+        onClose={() => setModal(null)}
+      />
       {composeOpen ? (
         <ComposeEmailModal
           compose={compose}
@@ -1103,19 +1126,15 @@ function ComposeEmailModal({
   );
 }
 
-function MailboxPreviewModal({
-  modal,
+function MailboxMessageModal({
+  message,
   onClose,
   onOpenAttachment
 }: {
-  modal: Exclude<MailboxModal, null>;
+  message: MailboxMessage;
   onClose: () => void;
   onOpenAttachment: (modal: MailboxModal) => void;
 }) {
-  const title = modal.type === "message" ? modal.message.subject : modal.attachment.name;
-  const attachmentUrl = modal.type === "attachment" ? crmApi.mailboxAttachmentUrl(modal.messageId, modal.attachment.id) : "";
-  const mimeType = modal.type === "attachment" ? modal.attachment.mimeType || "" : "";
-
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -1129,71 +1148,44 @@ function MailboxPreviewModal({
       <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
           <div className="min-w-0">
-            <div className="truncate text-base font-bold text-foreground">{title}</div>
-            {modal.type === "attachment" ? (
-              <div className="text-xs text-muted-foreground">
-                {modal.attachment.mimeType || "File"}
-                {modal.attachment.size ? ` | ${formatFileSize(modal.attachment.size)}` : ""}
-              </div>
-            ) : (
-              <div className="text-xs text-muted-foreground">{formatFullDate(modal.message.sentAt || modal.message.createdAt)}</div>
-            )}
+            <div className="truncate text-base font-bold text-foreground">{message.subject}</div>
+            <div className="text-xs text-muted-foreground">{formatFullDate(message.sentAt || message.createdAt)}</div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {modal.type === "attachment" ? (
-              <a className="inline-flex h-9 items-center rounded-xl border border-border/70 bg-background px-3 text-sm font-semibold text-foreground hover:bg-secondary" href={attachmentUrl} target="_blank" rel="noreferrer">
-                Open
-              </a>
-            ) : null}
             <button type="button" className="rounded-xl p-1.5 text-muted-foreground hover:bg-secondary" onClick={onClose} aria-label="Close preview">
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-auto bg-background/60 p-5">
-          {modal.type === "message" ? (
-            <div className="rounded-2xl border border-border/60 bg-card p-5 text-sm leading-6 text-muted-foreground">
-              <div className="whitespace-pre-wrap break-words">{modal.message.textBody || stripHtml(modal.message.htmlBody) || "-"}</div>
-              {modal.message.attachments?.length ? (
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {modal.message.attachments.map((attachment) => (
-                    <button
-                      key={attachment.id}
-                      type="button"
-                      onClick={() => onOpenAttachment({ type: "attachment", messageId: modal.message.id, attachment })}
-                      className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-secondary/50 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/10"
-                    >
-                      <Paperclip className="h-3.5 w-3.5 shrink-0 text-primary" />
-                      <span className="max-w-64 truncate">{attachment.name}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <AttachmentPreview url={attachmentUrl} mimeType={mimeType} name={modal.attachment.name} />
-          )}
+          <div className="rounded-2xl border border-border/60 bg-card p-5 text-sm leading-6 text-muted-foreground">
+            <div className="whitespace-pre-wrap break-words">{message.textBody || stripHtml(message.htmlBody) || "-"}</div>
+            {message.attachments?.length ? (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {message.attachments.map((attachment, attachmentIndex) => (
+                  <button
+                    key={attachment.id}
+                    type="button"
+                    onClick={() =>
+                      onOpenAttachment({
+                        type: "attachment",
+                        messageId: message.id,
+                        attachment,
+                        attachments: message.attachments ?? [attachment],
+                        initialIndex: attachmentIndex,
+                        title: message.subject || "Email Attachments"
+                      })
+                    }
+                    className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-secondary/50 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/10"
+                  >
+                    <Paperclip className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span className="max-w-64 truncate">{attachment.name}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function AttachmentPreview({ url, mimeType, name }: { url: string; mimeType: string; name: string }) {
-  if (mimeType.startsWith("image/")) {
-    return <img src={url} alt={name} className="mx-auto max-h-[72vh] rounded-xl border border-border bg-background object-contain" />;
-  }
-  if (mimeType === "application/pdf") {
-    return <iframe title={name} src={url} className="h-[72vh] w-full rounded-xl border border-border bg-background" />;
-  }
-  return (
-    <div className="flex h-[50vh] items-center justify-center rounded-xl border border-border bg-card text-center text-muted-foreground">
-      <div>
-        <Paperclip className="mx-auto mb-3 h-10 w-10 text-primary" />
-        <div className="font-semibold text-foreground">{name}</div>
-        <a className="mt-3 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90" href={url} target="_blank" rel="noreferrer">
-          Open attachment
-        </a>
       </div>
     </div>
   );

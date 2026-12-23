@@ -23,6 +23,7 @@ import {
   Link2,
   List,
   Mail,
+  Maximize2,
   Monitor,
   Percent,
   Phone,
@@ -40,6 +41,7 @@ import {
   Undo2,
   User
 } from "lucide-react";
+import { AttachmentCarouselModal, toCarouselItemsFromDocument } from "@/components/attachment-carousel-modal";
 import { AddressSelector } from "@/features/addresses/address-selector";
 import { crmApi } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/page-title";
@@ -778,6 +780,7 @@ export function DocumentFormPage() {
   const submitLockedRef = useRef(false);
   const [invoiceNotesOpen, setInvoiceNotesOpen] = useState(true);
   const [previewHtml, setPreviewHtml] = useState<{ title: string; html: string } | null>(null);
+  const [previewAttachmentIndex, setPreviewAttachmentIndex] = useState<number | null>(null);
 
   const [form, setForm] = useState({
     type: documentType,
@@ -1249,13 +1252,22 @@ export function DocumentFormPage() {
   };
 
   const previewModal = (
-    <PreviewHtmlDialog
-      preview={previewHtml}
-      downloadUrl={isEdit && existing?.id ? crmApi.pdfDownloadUrl(existing.id) : undefined}
-      onOpenChange={(open) => {
-        if (!open) setPreviewHtml(null);
-      }}
-    />
+    <>
+      <PreviewHtmlDialog
+        preview={previewHtml}
+        downloadUrl={isEdit && existing?.id ? crmApi.pdfDownloadUrl(existing.id) : undefined}
+        onOpenChange={(open) => {
+          if (!open) setPreviewHtml(null);
+        }}
+      />
+      <AttachmentCarouselModal
+        open={previewAttachmentIndex !== null}
+        items={toCarouselItemsFromDocument(form.attachments)}
+        initialIndex={previewAttachmentIndex ?? 0}
+        title={`${activeNoun} Attachments`}
+        onClose={() => setPreviewAttachmentIndex(null)}
+      />
+    </>
   );
 
   if (isBillingDocument) {
@@ -1505,30 +1517,17 @@ export function DocumentFormPage() {
                     <Input className={formInputClass} type="file" multiple accept="image/*" onChange={handleImages} />
                   </label>
                   {form.attachments.length ? (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {form.attachments.map((attachment, index) => (
-                        <div key={`${attachment.name}-${index}`} className="overflow-hidden rounded-2xl border border-border/60 bg-secondary/40">
-                          <img src={attachment.dataUrl} alt={attachment.name} className="h-28 w-full object-cover" />
-                          <div className="flex items-center justify-between gap-2 p-2">
-                            <span className="truncate text-xs text-muted-foreground">{attachment.name}</span>
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 text-primary hover:bg-primary/10"
-                              onClick={() =>
-                                setForm((current) => ({
-                                  ...current,
-                                  attachments: current.attachments.filter((_, itemIndex) => itemIndex !== index)
-                                }))
-                              }
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <FormAttachmentGrid
+                      attachments={form.attachments}
+                      gridClassName="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                      onPreview={setPreviewAttachmentIndex}
+                      onRemove={(index) =>
+                        setForm((current) => ({
+                          ...current,
+                          attachments: current.attachments.filter((_, itemIndex) => itemIndex !== index)
+                        }))
+                      }
+                    />
                   ) : null}
                   <div className="flex flex-wrap gap-3">
                     <ToggleSwitch label="Send Images in Mail ?" checked={form.sendImages} onChange={(sendImages) => setForm({ ...form, sendImages })} />
@@ -1735,30 +1734,17 @@ export function DocumentFormPage() {
                 <Input className={formInputClass} type="file" multiple accept="image/*" onChange={handleImages} />
               </label>
               {form.attachments.length ? (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {form.attachments.map((attachment, index) => (
-                    <div key={`${attachment.name}-${index}`} className="overflow-hidden rounded-2xl border border-border/60 bg-secondary/40">
-                      <img src={attachment.dataUrl} alt={attachment.name} className="h-28 w-full object-cover" />
-                      <div className="flex items-center justify-between gap-2 p-2">
-                        <span className="truncate text-xs text-muted-foreground">{attachment.name}</span>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-primary hover:bg-primary/10"
-                          onClick={() =>
-                            setForm((current) => ({
-                              ...current,
-                              attachments: current.attachments.filter((_, itemIndex) => itemIndex !== index)
-                            }))
-                          }
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <FormAttachmentGrid
+                  attachments={form.attachments}
+                  gridClassName="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                  onPreview={setPreviewAttachmentIndex}
+                  onRemove={(index) =>
+                    setForm((current) => ({
+                      ...current,
+                      attachments: current.attachments.filter((_, itemIndex) => itemIndex !== index)
+                    }))
+                  }
+                />
               ) : (
                 <div className="mt-4 rounded-2xl border border-dashed border-border bg-background/50 p-6 text-center text-sm font-semibold text-muted-foreground">No images selected</div>
               )}
@@ -1889,29 +1875,17 @@ export function DocumentFormPage() {
 
           <div className="min-h-11 rounded-xl border border-border/70 bg-background/40 md:col-span-3">
             {form.attachments.length ? (
-              <div className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-4">
-                {form.attachments.map((attachment, index) => (
-                  <div key={`${attachment.name}-${index}`} className="overflow-hidden rounded-md border">
-                    <img src={attachment.dataUrl} alt={attachment.name} className="h-28 w-full object-cover" />
-                    <div className="flex items-center justify-between gap-2 p-2">
-                      <span className="truncate text-xs text-muted-foreground">{attachment.name}</span>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        onClick={() =>
-                          setForm((current) => ({
-                            ...current,
-                            attachments: current.attachments.filter((_, itemIndex) => itemIndex !== index)
-                          }))
-                        }
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <FormAttachmentGrid
+                attachments={form.attachments}
+                gridClassName="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-4"
+                onPreview={setPreviewAttachmentIndex}
+                onRemove={(index) =>
+                  setForm((current) => ({
+                    ...current,
+                    attachments: current.attachments.filter((_, itemIndex) => itemIndex !== index)
+                  }))
+                }
+              />
             ) : null}
           </div>
 
@@ -1934,6 +1908,56 @@ export function DocumentFormPage() {
         </CardContent>
       </Card>
       {previewModal}
+    </div>
+  );
+}
+
+function FormAttachmentGrid({
+  attachments,
+  gridClassName,
+  onPreview,
+  onRemove
+}: {
+  attachments: Attachment[];
+  gridClassName: string;
+  onPreview: (index: number) => void;
+  onRemove: (index: number) => void;
+}) {
+  return (
+    <div className={gridClassName}>
+      {attachments.map((attachment, index) => (
+        <div key={`${attachment.name}-${index}`} className="overflow-hidden rounded-2xl border border-border/60 bg-secondary/40">
+          <button
+            type="button"
+            onClick={() => onPreview(index)}
+            className="group relative block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <img src={attachment.dataUrl} alt={attachment.name} className="h-28 w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+            <span className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white shadow-sm backdrop-blur-sm transition group-hover:bg-primary">
+              <Maximize2 className="h-3.5 w-3.5" />
+            </span>
+          </button>
+          <div className="flex items-center justify-between gap-2 p-2">
+            <button
+              type="button"
+              onClick={() => onPreview(index)}
+              className="truncate text-left text-xs text-muted-foreground hover:text-foreground"
+            >
+              {attachment.name}
+            </button>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-label={`Remove ${attachment.name}`}
+              className="h-8 w-8 shrink-0 text-primary hover:bg-primary/10"
+              onClick={() => onRemove(index)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

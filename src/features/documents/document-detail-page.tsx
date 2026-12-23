@@ -17,6 +17,7 @@ import {
   Link2,
   Mail,
   MapPin,
+  Maximize2,
   Paperclip,
   Phone,
   PlusCircle,
@@ -31,13 +32,14 @@ import {
 import { crmApi } from "@/lib/api";
 import { useDocumentTitle } from "@/lib/page-title";
 import { currency, displayName, documentDisplayTitle, documentTypeLabel, hasDocumentRevisionActivity, plainTextFromHtml } from "@/lib/utils";
+import { AttachmentCarouselModal, toCarouselItemsFromDocument, toCarouselItemsFromMailbox, type CarouselAttachmentItem } from "@/components/attachment-carousel-modal";
 import { ComposeEmailDialog } from "@/components/compose-email-dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PdfPreviewDialog } from "@/components/pdf-preview-dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { DocumentRecord, MailboxThread } from "@/types/crm";
+import type { DocumentRecord, MailboxMessage, MailboxThread } from "@/types/crm";
 
 type QueuedReply = {
   id: string;
@@ -68,6 +70,11 @@ export function DocumentDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [attachmentViewer, setAttachmentViewer] = useState<{
+    title: string;
+    items: CarouselAttachmentItem[];
+    index: number;
+  } | null>(null);
   const { data: doc, isLoading } = useQuery({
     queryKey: ["document", id],
     queryFn: () => crmApi.document(id!),
@@ -173,6 +180,24 @@ export function DocumentDetailPage() {
     return true;
   });
   const openPdf = () => setPdfOpen(true);
+  const openAttachments = (index = 0) => {
+    const items = toCarouselItemsFromDocument(doc.attachments ?? []);
+    if (!items.length) return;
+    setAttachmentViewer({
+      title: `${doc.documentNo} Attachments`,
+      items,
+      index
+    });
+  };
+  const openMessageAttachment = (message: MailboxMessage, index = 0) => {
+    const items = toCarouselItemsFromMailbox(message.id, message.attachments ?? [], crmApi.mailboxAttachmentUrl);
+    if (!items.length) return;
+    setAttachmentViewer({
+      title: message.subject || `${doc.documentNo} Conversation Attachments`,
+      items,
+      index
+    });
+  };
   const pdfDialog = (
     <PdfPreviewDialog
       open={pdfOpen}
@@ -180,6 +205,15 @@ export function DocumentDetailPage() {
       documentNo={doc.documentNo}
       title={`${documentTypeLabel(doc.type)} PDF`}
       onOpenChange={setPdfOpen}
+    />
+  );
+  const attachmentDialog = (
+    <AttachmentCarouselModal
+      open={Boolean(attachmentViewer)}
+      items={attachmentViewer?.items ?? []}
+      initialIndex={attachmentViewer?.index ?? 0}
+      title={attachmentViewer?.title ?? "Attachments"}
+      onClose={() => setAttachmentViewer(null)}
     />
   );
   const composeDialog = (
@@ -202,6 +236,8 @@ export function DocumentDetailPage() {
           onBack={() => navigate(-1)}
           onOpenClient={doc.client?.id ? () => navigate(`/clients/${doc.client!.id}`) : undefined}
           onOpenPdf={openPdf}
+          onOpenAttachments={openAttachments}
+          onOpenMessageAttachment={openMessageAttachment}
           onComposeEmail={() => setComposeOpen(true)}
           onSendEmail={() => sendMutation.mutate()}
           sendingEmail={sendMutation.isPending}
@@ -248,6 +284,7 @@ export function DocumentDetailPage() {
           onConfirm={() => deleteMutation.mutate()}
         />
         {pdfDialog}
+        {attachmentDialog}
         {composeDialog}
       </>
     );
@@ -262,6 +299,7 @@ export function DocumentDetailPage() {
         onBack={() => navigate(-1)}
         onOpenClient={doc.client?.id ? () => navigate(`/clients/${doc.client!.id}`) : undefined}
         onOpenPdf={openPdf}
+        onOpenAttachments={openAttachments}
         onComposeEmail={() => setComposeOpen(true)}
         onSendEmail={() => sendMutation.mutate()}
         sendingEmail={sendMutation.isPending}
@@ -286,6 +324,7 @@ export function DocumentDetailPage() {
         onConfirm={() => deleteMutation.mutate()}
       />
       {pdfDialog}
+      {attachmentDialog}
       {composeDialog}
     </>
   );
@@ -298,6 +337,7 @@ function ModernBillingDetail({
   onBack,
   onOpenClient,
   onOpenPdf,
+  onOpenAttachments,
   onComposeEmail,
   onSendEmail,
   sendingEmail,
@@ -316,6 +356,7 @@ function ModernBillingDetail({
   onBack: () => void;
   onOpenClient?: () => void;
   onOpenPdf: () => void;
+  onOpenAttachments: (index: number) => void;
   onComposeEmail: () => void;
   onSendEmail: () => void;
   sendingEmail: boolean;
@@ -633,13 +674,36 @@ function ModernBillingDetail({
 
           {doc.attachments?.length ? (
             <section className="rounded-2xl border border-border/50 bg-card/75 p-5 shadow-apple backdrop-blur-xl">
-              <h2 className="mb-4 text-lg font-bold">Images</h2>
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold">Images &amp; Attachments</h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {doc.attachments.length} file{doc.attachments.length === 1 ? "" : "s"} attached · Click to view in modal
+                  </p>
+                </div>
+                <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+                  {doc.attachments.length}
+                </span>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {doc.attachments.map((attachment) => (
-                  <a key={attachment.id ?? attachment.name} href={attachment.dataUrl} target="_blank" rel="noreferrer" className="overflow-hidden rounded-2xl border border-border/60 bg-secondary/40">
-                    <img src={attachment.dataUrl} alt={attachment.name} className="h-36 w-full object-cover" />
-                    <div className="truncate p-2 text-xs text-muted-foreground">{attachment.name}</div>
-                  </a>
+                {doc.attachments.map((attachment, index) => (
+                  <button
+                    key={attachment.id ?? `${attachment.name}-${index}`}
+                    type="button"
+                    onClick={() => onOpenAttachments(index)}
+                    className="group overflow-hidden rounded-2xl border border-border/60 bg-secondary/40 text-left transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <div className="relative overflow-hidden">
+                      <img src={attachment.dataUrl} alt={attachment.name} className="h-36 w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                      <span className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white shadow-sm backdrop-blur-sm transition group-hover:bg-primary">
+                        <Maximize2 className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2.5 text-xs font-medium text-muted-foreground group-hover:text-foreground">
+                      <ImageIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span className="truncate">{attachment.name}</span>
+                    </div>
+                  </button>
                 ))}
               </div>
             </section>
@@ -661,7 +725,7 @@ function ModernBillingDetail({
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
-          <BillingPreviewPanel doc={doc} noun={noun} paid={paid} subtotal={subtotal} total={total} issueDate={issueDate} />
+          <BillingPreviewPanel doc={doc} noun={noun} paid={paid} subtotal={subtotal} total={total} issueDate={issueDate} onOpenPdf={onOpenPdf} />
           <ConnectedRecordsPanel doc={doc} connectedRecords={connectedRecords} showClient />
           <DocumentStatusTimeline doc={doc} />
         </aside>
@@ -718,7 +782,8 @@ function BillingPreviewPanel({
   paid,
   subtotal,
   total,
-  issueDate
+  issueDate,
+  onOpenPdf
 }: {
   doc: DocumentRecord;
   noun: string;
@@ -726,6 +791,7 @@ function BillingPreviewPanel({
   subtotal: number;
   total: number;
   issueDate?: string;
+  onOpenPdf?: () => void;
 }) {
   const paidAmount = Number(doc.paidAmount || 0);
   const remainingAmount = Math.max(0, total - paidAmount);
@@ -736,7 +802,15 @@ function BillingPreviewPanel({
     <section className="rounded-2xl border border-border/50 bg-card/75 p-4 shadow-apple backdrop-blur-xl sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold">Live PDF Preview</h2>
-        <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">Reference PDF</span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">Reference PDF</span>
+          {onOpenPdf ? (
+            <Button type="button" size="sm" variant="outline" className="h-8 rounded-xl border-border/70 bg-background px-2.5 text-xs font-semibold" onClick={onOpenPdf}>
+              <Maximize2 className="h-3.5 w-3.5" />
+              Open Modal
+            </Button>
+          ) : null}
+        </div>
       </div>
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white text-black shadow-sm">
         <div className="h-[3px] w-full bg-[#DD2D3E]" />
@@ -1135,6 +1209,8 @@ function ModernBookingDetail({
   onBack,
   onOpenClient,
   onOpenPdf,
+  onOpenAttachments,
+  onOpenMessageAttachment,
   onComposeEmail,
   onSendEmail,
   sendingEmail,
@@ -1157,6 +1233,8 @@ function ModernBookingDetail({
   onBack: () => void;
   onOpenClient?: () => void;
   onOpenPdf: () => void;
+  onOpenAttachments: (index: number) => void;
+  onOpenMessageAttachment: (message: MailboxMessage, index: number) => void;
   onComposeEmail: () => void;
   onSendEmail: () => void;
   sendingEmail: boolean;
@@ -1314,14 +1392,24 @@ function ModernBookingDetail({
             </div>
             {attachments.length ? (
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {attachments.map((attachment) => (
-                  <a key={attachment.id ?? attachment.name} href={attachment.dataUrl} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-2xl border border-border/70 bg-secondary/40 transition hover:border-primary/40 hover:bg-primary/5">
-                    <img src={attachment.dataUrl} alt={attachment.name} className="h-28 w-full object-cover transition group-hover:scale-[1.02] sm:h-36" />
+                {attachments.map((attachment, index) => (
+                  <button
+                    key={attachment.id ?? `${attachment.name}-${index}`}
+                    type="button"
+                    onClick={() => onOpenAttachments(index)}
+                    className="group overflow-hidden rounded-2xl border border-border/70 bg-secondary/40 text-left transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <div className="relative overflow-hidden">
+                      <img src={attachment.dataUrl} alt={attachment.name} className="h-28 w-full object-cover transition duration-300 group-hover:scale-[1.03] sm:h-36" />
+                      <span className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white shadow-sm backdrop-blur-sm transition group-hover:bg-primary">
+                        <Maximize2 className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
                     <div className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-foreground">
-                      <ImageIcon className="h-3.5 w-3.5 text-primary" />
+                      <ImageIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
                       <span className="truncate">{attachment.name}</span>
                     </div>
-                  </a>
+                  </button>
                 ))}
               </div>
             ) : (
@@ -1346,6 +1434,7 @@ function ModernBookingDetail({
         setReply={setReply}
         setReplyFiles={setReplyFiles}
         onSendReply={onSendReply}
+        onOpenMessageAttachment={onOpenMessageAttachment}
         sendingReply={sendingReply}
       />
     </div>
@@ -1422,6 +1511,7 @@ function BookingConversation({
   setReply,
   setReplyFiles,
   onSendReply,
+  onOpenMessageAttachment,
   sendingReply
 }: {
   doc: DocumentRecord;
@@ -1432,6 +1522,7 @@ function BookingConversation({
   setReply: (value: string) => void;
   setReplyFiles: (updater: File[] | ((current: File[]) => File[])) => void;
   onSendReply: () => void;
+  onOpenMessageAttachment: (message: MailboxMessage, index: number) => void;
   sendingReply: boolean;
 }) {
   const messages = thread?.messages ?? [];
@@ -1496,11 +1587,16 @@ function BookingConversation({
                     <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{body}</p>
                     {message.attachments?.length ? (
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {message.attachments.map((attachment) => (
-                          <a key={attachment.id} href={crmApi.mailboxAttachmentUrl(message.id, attachment.id)} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground hover:border-primary/40 dark:bg-background/85">
+                        {message.attachments.map((attachment, attachmentIndex) => (
+                          <button
+                            key={attachment.id}
+                            type="button"
+                            onClick={() => onOpenMessageAttachment(message, attachmentIndex)}
+                            className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary/40 hover:bg-primary/5 dark:bg-background/85"
+                          >
                             <Paperclip className="h-3.5 w-3.5 text-primary" />
                             <span className="max-w-56 truncate">{attachment.name}</span>
-                          </a>
+                          </button>
                         ))}
                       </div>
                     ) : null}

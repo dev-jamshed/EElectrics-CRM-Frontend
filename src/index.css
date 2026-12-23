@@ -85,6 +85,49 @@
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--motion-standard);
   }
+
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(2 6 23 / 0.72);
+    backdrop-filter: blur(8px);
+  }
+}
+
+.attachment-carousel-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+
+.attachment-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.attachment-carousel-track > * {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+}
+
+.attachment-carousel-track[data-looping="true"] > :first-child {
+  order: clamp(0, var(--current) - (var(--children-count, sibling-count()) - 3), 1);
+}
+
+.attachment-carousel-track[data-looping="true"] > :last-child {
+  order: calc(-1 * clamp(0, 2 - var(--current), 1));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .attachment-carousel-track {
+    scroll-behavior: smooth;
+  }
 }
 
 @layer utilities {

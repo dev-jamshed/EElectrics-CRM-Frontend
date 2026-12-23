@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { AttachmentCarouselModal, toCarouselItemsFromDocument, type CarouselAttachmentItem } from "@/components/attachment-carousel-modal";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataTable } from "@/components/data-table";
 import { PdfPreviewDialog } from "@/components/pdf-preview-dialog";
@@ -53,6 +54,11 @@ export function OverviewPage() {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [clearTableSelection, setClearTableSelection] = useState<(() => void) | null>(null);
   const [previewDoc, setPreviewDoc] = useState<DocumentRecord | null>(null);
+  const [attachmentViewer, setAttachmentViewer] = useState<{
+    title: string;
+    items: CarouselAttachmentItem[];
+    index: number;
+  } | null>(null);
 
   const { data = [], isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ["documents", "workflow-overview"],
@@ -339,7 +345,20 @@ export function OverviewPage() {
               />
             )}
             renderExpandedRow={(record) => (
-              <WorkflowExpandedDetails record={record} allRecords={records} onPreviewPdf={() => setPreviewDoc(record)} />
+              <WorkflowExpandedDetails
+                record={record}
+                allRecords={records}
+                onPreviewPdf={() => setPreviewDoc(record)}
+                onOpenAttachments={() => {
+                  const items = toCarouselItemsFromDocument(record.attachments ?? []);
+                  if (!items.length) return;
+                  setAttachmentViewer({
+                    title: `${record.documentNo} Attachments`,
+                    items,
+                    index: 0
+                  });
+                }}
+              />
             )}
             emptyText="No workflow activity matches these filters."
             desktopAt="lg"
@@ -357,6 +376,14 @@ export function OverviewPage() {
         onOpenChange={(open) => {
           if (!open) setPreviewDoc(null);
         }}
+      />
+
+      <AttachmentCarouselModal
+        open={Boolean(attachmentViewer)}
+        items={attachmentViewer?.items ?? []}
+        initialIndex={attachmentViewer?.index ?? 0}
+        title={attachmentViewer?.title ?? "Attachments"}
+        onClose={() => setAttachmentViewer(null)}
       />
 
       <BulkEditDocumentsDialog
@@ -425,11 +452,13 @@ function SummaryMetric({
 function WorkflowExpandedDetails({
   record,
   allRecords,
-  onPreviewPdf
+  onPreviewPdf,
+  onOpenAttachments
 }: {
   record: DocumentRecord;
   allRecords: DocumentRecord[];
   onPreviewPdf: () => void;
+  onOpenAttachments: () => void;
 }) {
   const activity = latestActivity(record);
   const workflow = workflowStatus(record);
@@ -592,7 +621,12 @@ function WorkflowExpandedDetails({
             </span>
           </div>
           <ExpandedDetailLine icon={Mail} label="Email Status" value={normalizeEmailLabel(record.emailStatus)} />
-          <ExpandedDetailLine icon={Paperclip} label="Attachments" value={`${record.attachments?.length ?? 0} uploaded files`} />
+          <ExpandedDetailLine
+            icon={Paperclip}
+            label="Attachments"
+            value={`${record.attachments?.length ?? 0} uploaded files`}
+            onClick={record.attachments?.length ? onOpenAttachments : undefined}
+          />
           <div className="rounded-xl border border-border/50 bg-secondary/25 p-3">
             <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Notes / Summary</div>
             <p className="mt-1 line-clamp-4 break-words text-xs leading-relaxed text-foreground/90 [overflow-wrap:anywhere]">
@@ -630,14 +664,17 @@ function ExpandedDetailLine({
   label,
   value,
   strong,
-  to
+  to,
+  onClick
 }: {
   icon: typeof FileText;
   label: string;
   value: string;
   strong?: boolean;
   to?: string;
+  onClick?: () => void;
 }) {
+  const hasAction = Boolean(to || onClick);
   const content = (
     <>
       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
@@ -647,7 +684,7 @@ function ExpandedDetailLine({
         <span className="block text-[10px] font-medium uppercase text-muted-foreground">{label}</span>
         <span
           className={
-            strong || to
+            strong || hasAction
               ? "mt-0.5 block break-words text-sm font-semibold text-primary [overflow-wrap:anywhere]"
               : "mt-0.5 block break-words text-sm font-medium text-foreground [overflow-wrap:anywhere]"
           }
@@ -655,11 +692,22 @@ function ExpandedDetailLine({
           {value}
         </span>
       </span>
-      {to ? (
+      {hasAction ? (
         <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
       ) : null}
     </>
   );
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="group -m-1 flex w-full min-w-0 items-start gap-2.5 rounded-xl p-1 text-left transition hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+      >
+        {content}
+      </button>
+    );
+  }
   return to ? (
     <Link
       to={to}
