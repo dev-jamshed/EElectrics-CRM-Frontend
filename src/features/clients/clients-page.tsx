@@ -67,7 +67,7 @@ export function ClientsPage() {
       header: "Contact",
       accessorFn: (row) => `${row.email ?? ""} ${row.phone ?? ""}`,
       cell: ({ row }) => (
-        <div className="min-w-0 space-y-1.5">
+        <div className="min-w-0 max-w-[230px] space-y-1.5 overflow-hidden">
           {row.original.email ? (
             <Link className="flex min-w-0 items-center gap-2 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400" to={`/clients/${row.original.id}`} title={row.original.email}>
               <Mail className="h-3.5 w-3.5 shrink-0" />
@@ -106,21 +106,29 @@ export function ClientsPage() {
       header: "Action",
       id: "actions",
       cell: ({ row }) => (
-        <div className="flex items-center gap-1.5">
-          <Button asChild variant="outline" size="sm" className="rounded-xl border-primary/20 bg-primary/5 text-primary hover:bg-primary/10">
+        <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="h-9 rounded-xl border-primary/25 bg-primary/5 px-3 text-xs font-semibold text-primary shadow-sm hover:border-primary/40 hover:bg-primary/10"
+          >
             <Link to={`/clients/${row.original.id}`}>
-              View <ArrowUpRight className="h-4 w-4" />
+              <span>View</span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
             </Link>
           </Button>
           <Button
             type="button"
-            variant="ghost"
-            size="icon"
+            variant="outline"
+            size="sm"
             aria-label={`Delete ${displayName(row.original)}`}
-            className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10"
+            title="Delete client"
+            className="h-9 rounded-xl border-destructive/25 bg-destructive/10 px-3 text-xs font-semibold text-destructive shadow-sm hover:border-destructive/40 hover:bg-destructive/15"
             onClick={() => setPendingDeleteId(row.original.id)}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+            <span>Delete</span>
           </Button>
         </div>
       )
@@ -200,7 +208,7 @@ export function ClientsPage() {
             )}
             emptyText="No clients found."
             desktopAt="lg"
-            tableMinWidth="760px"
+            tableMinWidth="940px"
           />
         )}
       </section>
@@ -248,11 +256,11 @@ function ClientIdentity({ client }: { client: Client }) {
   const name = displayName(client);
 
   return (
-    <Link className="group flex min-w-0 items-center gap-3 font-semibold text-foreground hover:text-primary" to={`/clients/${client.id}`}>
+    <Link className="group flex min-w-0 max-w-[230px] items-center gap-3 overflow-hidden font-semibold text-foreground hover:text-primary" to={`/clients/${client.id}`}>
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-[linear-gradient(135deg,hsl(var(--primary)/0.14),hsl(var(--card)))] text-sm font-bold text-primary shadow-sm transition group-hover:scale-[1.02]">
         {initials(name)}
       </span>
-      <span className="min-w-0">
+      <span className="min-w-0 overflow-hidden">
         <span className="block truncate">{name}</span>
         <span className="mt-0.5 block truncate text-xs font-medium text-muted-foreground">{client.company || client.email || "No contact added"}</span>
       </span>

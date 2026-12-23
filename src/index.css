@@ -19,6 +19,8 @@
     --muted-foreground: 240 5% 45%;
     --accent: 355 88% 50%;
     --accent-foreground: 0 0% 100%;
+    --destructive: 0 78% 54%;
+    --destructive-foreground: 0 0% 100%;
     --border: 240 6% 90%;
     --input: 240 6% 90%;
     --ring: 355 88% 50%;
@@ -49,6 +51,8 @@
     --muted-foreground: 215 20% 65%;
     --accent: 355 88% 58%;
     --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 58%;
+    --destructive-foreground: 0 0% 100%;
     --border: 217 32% 18%;
     --input: 217 32% 18%;
     --ring: 217 91% 60%;
